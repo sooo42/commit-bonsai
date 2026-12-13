@@ -233,6 +233,7 @@
       <input id="seed" type="text" value="hello-world" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="言葉を入れてみて" />
     </div>
     <button type="button" id="dice" aria-label="ランダムな言葉で育てる" title="ランダムな言葉">🎲</button>
+    <button type="button" id="gacha" title="ランダムな言葉を10本引く">🎰 10連</button>
     <button type="submit" id="grow">育てる 🌱</button>
   </form>
 
@@ -272,6 +273,7 @@
     <button type="button" id="replay">↻ もう一度育てる</button>
     <button type="button" id="dl-svg">SVGを保存</button>
     <button type="button" id="dl-png">PNGを保存</button>
+    <button type="button" id="dl-square">正方形PNG（SNS用）</button>
   </div>
 
   <form class="controls" id="compare-form" style="margin-top:14px">
@@ -283,6 +285,12 @@
     <button type="submit" id="compare-btn">⚖️ 並べて比べる</button>
   </form>
   <div class="compare" id="compare" hidden></div>
+
+  <section class="collection" id="gacha-section" hidden aria-label="10連ガチャ結果">
+    <h2>10連ガチャ</h2>
+    <p class="sub" id="gacha-sub"></p>
+    <div class="forest" id="gacha-result"></div>
+  </section>
 
   <section class="collection" aria-label="樹形図鑑と森ギャラリー">
     <h2>樹形図鑑</h2>
@@ -651,6 +659,8 @@ function grow(seed, season) {
                H - 160 + rand.random() * 6, 14 + rand.random() * 22]);
   }
 
+  var age = Math.floor(20 + Math.max.apply(null, bases.map(function (b) { return b[2]; })) * 6 +
+                       segments.length * 0.08 + 0.5);
   var rarity = goldPot && variegated ? ["UR", 5]
              : goldPot ? ["SSR", 4]
              : variegated ? ["SR", 3]
@@ -658,7 +668,10 @@ function grow(seed, season) {
 
   return { seed: seed, season: season, style: style[0], styleLabel: style[1],
            goldPot: goldPot, variegated: variegated,
-           rarity: rarity[0], rarityStars: rarity[1],
+           rarity: rarity[0], rarityStars: rarity[1], age: age,
+           title: rarity[0] === "UR" ? "幻の樹"
+                : age >= 320 ? "千年樹" : age >= 240 ? "古木"
+                : age >= 160 ? "壮年樹" : age >= 90 ? "若木" : "苗木",
            leafShape: leafShape, leafShapeLabel: LEAF_SHAPE_LABELS[leafShape],
            potHalfWidth: potHalfWidth, potHeight: potHeight,
            potLabel: pot[0], potColor: pot[1], potDark: pot[2],
@@ -935,7 +948,7 @@ function render(animate) {
     (tree.goldPot ? " · 金の鉢" : "") + (tree.variegated ? " · 斑入り" : "") + " · " +
     tree.styleLabel + "（" + tree.style + "）· " + tree.leafShapeLabel + " · " +
     tree.potLabel + "の鉢（" + POT_PATTERN_LABELS[tree.potPattern] + "）· " +
-    SCENE_LABELS[tree.scene] + " · " +
+    SCENE_LABELS[tree.scene] + " · 推定樹齢" + tree.age + "年（" + tree.title + "）· " +
     tree.segments.length + " 本の枝 · " + tree.leaves.length + " 枚の葉";
   document.getElementById("cli").textContent =
     "python3 bonsai.py " + shellQuote(tree.seed) + " --season " + season +
@@ -1035,7 +1048,7 @@ function loadCollection() {
   try { return JSON.parse(localStorage.getItem(COLLECTION_KEY) || "[]"); }
   catch (e) { return []; }
 }
-function recordCollection(t) {
+function recordCollection(t, skipRender) {
   var items = loadCollection();
   var changed = false;
   items.forEach(function (it) {
@@ -1061,7 +1074,8 @@ function recordCollection(t) {
   if (changed) {
     try { localStorage.setItem(COLLECTION_KEY, JSON.stringify(items)); } catch (e) {}
   }
-  renderCollection(items);
+  if (!skipRender) renderCollection(items);
+  else lastCollection = items;
 }
 function miniSvg(item) {
   var t = grow(item.seed, item.season);
@@ -1235,6 +1249,56 @@ document.getElementById("dice").addEventListener("click", function () {
 });
 document.getElementById("replay").addEventListener("click", function () { render(true); });
 
+var GACHA_PARTS = ["ka", "ki", "sa", "shi", "ta", "chi", "na", "ha", "hi", "ma",
+  "mi", "ya", "yu", "ra", "ri", "a", "i", "u", "e", "o", "n", "tsu", "fu", "mu"];
+document.getElementById("gacha").addEventListener("click", function () {
+  var seeds = {}, trees = [];
+  while (trees.length < 10) {
+    var w = Math.random() < 0.4
+      ? WORDS[Math.floor(Math.random() * WORDS.length)] + "-" +
+        Math.floor(Math.random() * 100)
+      : GACHA_PARTS[Math.floor(Math.random() * GACHA_PARTS.length)] +
+        GACHA_PARTS[Math.floor(Math.random() * GACHA_PARTS.length)] +
+        GACHA_PARTS[Math.floor(Math.random() * GACHA_PARTS.length)];
+    if (seeds[w]) continue;
+    seeds[w] = true;
+    trees.push(grow(w, season));
+  }
+  trees.forEach(function (t) { recordCollection(t, true); });
+  renderCollection(loadCollection());
+  trees.sort(function (a, b) { return b.rarityStars - a.rarityStars; });
+  var best = trees[0];
+  document.getElementById("gacha-section").hidden = false;
+  document.getElementById("gacha-sub").textContent =
+    "最高レアリティ：" + "★".repeat(best.rarityStars) + " " + best.rarity +
+    "（" + best.seed + "）· 10本とも森ギャラリーに記録しました";
+  var box = document.getElementById("gacha-result");
+  box.innerHTML = "";
+  trees.forEach(function (t) {
+    var fig = document.createElement("figure");
+    var slim = Object.assign({}, t, {
+      segments: t.segments.filter(function (s) { return s.width > 2.2; }),
+      leaves: t.leaves.filter(function (_, i) { return i % 2 === 0; })
+    });
+    fig.innerHTML = svgString(slim, false, night) + "<figcaption><b></b><br></figcaption>";
+    fig.querySelector("b").textContent = t.seed;
+    fig.querySelector("figcaption").lastChild.textContent =
+      "★".repeat(t.rarityStars) + " " + t.rarity + " · " + t.styleLabel + " · " +
+      t.leafShapeLabel;
+    fig.addEventListener("click", function () {
+      seedInput.value = t.seed;
+      render(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    box.appendChild(fig);
+  });
+  if (best.rarity === "SSR" || best.rarity === "UR") {
+    lastCelebrated = "";
+    celebrateRarity(best);
+  }
+  document.getElementById("gacha-section").scrollIntoView({ behavior: "smooth" });
+});
+
 function download(name, blob) {
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -1258,6 +1322,31 @@ document.getElementById("dl-png").addEventListener("click", function () {
     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
     URL.revokeObjectURL(url);
     canvas.toBlob(function (blob) { download(fileStem() + ".png", blob); }, "image/png");
+  };
+  img.src = url;
+});
+document.getElementById("dl-square").addEventListener("click", function () {
+  var url = URL.createObjectURL(new Blob([svgString(tree, false, night)], { type: "image/svg+xml" }));
+  var img = new Image();
+  img.onload = function () {
+    var size = 1600;
+    var canvas = document.createElement("canvas");
+    canvas.width = size; canvas.height = size;
+    var ctx = canvas.getContext("2d");
+    var scale = Math.max(size / W, size / H);
+    ctx.drawImage(img, (size - W * scale) / 2, (size - H * scale) / 2, W * scale, H * scale);
+    URL.revokeObjectURL(url);
+    ctx.fillStyle = "rgba(20,24,20,0.72)";
+    ctx.fillRect(0, size - 190, size, 190);
+    ctx.fillStyle = "#f5f1e6";
+    ctx.font = "bold 64px sans-serif";
+    ctx.fillText("🌱 " + tree.seed, 56, size - 112);
+    ctx.font = "46px sans-serif";
+    ctx.fillStyle = "#f2c14e";
+    ctx.fillText("★".repeat(tree.rarityStars) + " " + tree.rarity + " · " +
+      tree.styleLabel + " · " + tree.leafShapeLabel + " · 推定樹齢" + tree.age + "年",
+      56, size - 42);
+    canvas.toBlob(function (blob) { download(fileStem() + "-square.png", blob); }, "image/png");
   };
   img.src = url;
 });

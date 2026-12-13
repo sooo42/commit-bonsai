@@ -125,6 +125,8 @@ class Tree:
     variegated: bool
     rarity: str
     rarity_stars: int
+    age: int
+    title: str
     segments: tuple[Segment, ...]
     leaves: tuple[Leaf, ...]
 
@@ -411,13 +413,20 @@ def grow(seed: str, season: str = "spring") -> Tree:
         ("N", 1)
     )
 
+    age = int(20 + max(b[2] for b in bases) * 6 + len(segments) * 0.08 + 0.5)
+    title = ("幻の樹" if rarity == "UR" else
+             "千年樹" if age >= 320 else
+             "古木" if age >= 240 else
+             "壮年樹" if age >= 160 else
+             "若木" if age >= 90 else "苗木")
+
     return Tree(seed=seed, season=season, style=style_name, style_label=style_label,
                 leaf_shape=leaf_shape, leaf_shape_label=LEAF_SHAPES[leaf_shape][0],
                 pot_half_width=pot_half_width, pot_height=pot_height,
                 pot_label=pot_label, pot_color=pot_color, pot_dark=pot_dark,
                 pot_pattern=pot_pattern, scene=scene, stones=stones, moss=moss,
                 bases=bases, gold_pot=gold_pot, variegated=variegated,
-                rarity=rarity, rarity_stars=rarity_stars,
+                rarity=rarity, rarity_stars=rarity_stars, age=age, title=title,
                 segments=tuple(segments), leaves=tuple(leaves))
 
 
@@ -746,6 +755,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\n🌱 {tree.seed} · {tree.season} · {tree.style_label} ({tree.style}) · "
           f"{tree.leaf_shape_label} · {tree.pot_label}の鉢（{POT_PATTERNS[tree.pot_pattern]}）· "
           f"{SCENES[tree.scene]} · {'★' * tree.rarity_stars} {tree.rarity}{traits} · "
+          f"推定樹齢{tree.age}年（{tree.title}）· "
           f"{len(tree.segments)} branches · {len(tree.leaves)} leaves")
 
     if args.svg:
