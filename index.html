@@ -62,7 +62,7 @@
 
   .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; margin-bottom: 12px; }
   .seed-wrap { flex: 1 1 240px; display: flex; }
-  #seed {
+  #seed, #seed2 {
     flex: 1; min-width: 0;
     font: inherit; font-size: 1.05rem;
     padding: 10px 14px;
@@ -70,7 +70,7 @@
     border: 1.5px solid var(--line); border-radius: 12px;
     outline: none;
   }
-  #seed:focus { border-color: var(--accent); }
+  #seed:focus, #seed2:focus { border-color: var(--accent); }
   button {
     font: inherit; cursor: pointer;
     border: 1.5px solid var(--line); border-radius: 12px;
@@ -127,6 +127,42 @@
     border: 1.5px solid var(--line); color: var(--muted); background: var(--panel);
   }
   .dex span.found { color: var(--ink); border-color: var(--accent); font-weight: 700; }
+  .rarity-flash {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; pointer-events: none;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    animation: rarity-pop 2.6s ease-out forwards; z-index: 3;
+  }
+  .rarity-flash .stars { font-size: clamp(1.4rem, 6vw, 2.4rem); color: #d4a017;
+    text-shadow: 0 2px 18px rgba(212,160,23,.65); letter-spacing: .2em; }
+  .rarity-flash .label { font-size: clamp(2.6rem, 12vw, 5rem); font-weight: 700;
+    color: #b8860b; text-shadow: 0 3px 26px rgba(212,160,23,.75); line-height: 1.1; }
+  .rarity-flash.ur .label {
+    background: linear-gradient(90deg,#e05252,#e0a052,#d4c017,#52b06a,#5288e0,#9a52e0);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 3px 18px rgba(212,160,23,.8));
+  }
+  @keyframes rarity-pop {
+    0% { opacity: 0; transform: scale(.7); }
+    14% { opacity: 1; transform: scale(1.06); }
+    24% { transform: scale(1); }
+    78% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.02) translateY(-10px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .rarity-flash { animation-duration: .1s; } }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .compare figure { margin: 0; border: 1px solid var(--line); border-radius: 14px;
+    overflow: hidden; background: var(--panel); }
+  .compare svg { width: 100%; height: auto; display: block; }
+  .compare figcaption { padding: 8px 11px; font-size: .82rem; color: var(--muted); line-height: 1.5; }
+  .compare figcaption b { color: var(--ink); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .fav-btn {
+    float: right; min-height: 2rem; padding: 2px 9px; border-radius: 999px;
+    font-size: .95rem; line-height: 1.2;
+  }
+  .fav-btn[aria-pressed="true"] { color: #d4a017; border-color: #d4a017; font-weight: 700; }
+
   #forest-filter { margin-bottom: 12px; }
   #forest-filter button[aria-pressed="true"] {
     background: var(--ink); color: var(--bg); font-weight: 700;
@@ -238,6 +274,16 @@
     <button type="button" id="dl-png">PNGを保存</button>
   </div>
 
+  <form class="controls" id="compare-form" style="margin-top:14px">
+    <div class="seed-wrap">
+      <label class="sr-only" for="seed2">比べる相手の言葉</label>
+      <input id="seed2" type="text" maxlength="80" autocomplete="off" autocapitalize="off"
+             spellcheck="false" placeholder="比べる相手の言葉（例：相手の名前）" />
+    </div>
+    <button type="submit" id="compare-btn">⚖️ 並べて比べる</button>
+  </form>
+  <div class="compare" id="compare" hidden></div>
+
   <section class="collection" aria-label="樹形図鑑と森ギャラリー">
     <h2>樹形図鑑</h2>
     <p class="sub" id="dex-sub">言葉を入れるたびに、見つけた樹形が記録されます。</p>
@@ -257,6 +303,7 @@
       <button type="button" data-rarity="SR" aria-pressed="false">★★★ SR</button>
       <button type="button" data-rarity="R" aria-pressed="false">★★ R</button>
       <button type="button" data-rarity="N" aria-pressed="false">★ N</button>
+      <button type="button" data-rarity="fav" aria-pressed="false">★ お気に入り</button>
     </div>
     <div class="forest" id="forest"></div>
     <p class="sub" id="forest-empty" hidden>このレアリティの木はまだありません。</p>
@@ -894,11 +941,30 @@ function render(animate) {
     "python3 bonsai.py " + shellQuote(tree.seed) + " --season " + season +
     (night ? " --night" : "");
   if (animate && !reduced) animateGrowth();
+  celebrateRarity(tree);
 }
 
-function addParticles() {
+var lastCelebrated = "";
+function celebrateRarity(t) {
+  if (t.rarity !== "SSR" && t.rarity !== "UR") return;
+  var key = t.seed + "/" + t.rarity;
+  if (key === lastCelebrated) return;
+  lastCelebrated = key;
+  var flash = document.createElement("div");
+  flash.className = "rarity-flash" + (t.rarity === "UR" ? " ur" : "");
+  flash.innerHTML = '<div class="stars">' + "★".repeat(t.rarityStars) + '</div>' +
+    '<div class="label">' + t.rarity + "!</div>";
+  stage.appendChild(flash);
+  setTimeout(function () { flash.remove(); }, 2700);
+  var gold = ["#d4a017", "#f2c14e", "#ffe89a", "#c9a227"];
+  addParticles(gold);
+  addParticles(gold);
+  if (t.rarity === "UR") { addParticles(gold); addParticles(gold); }
+}
+
+function addParticles(colors) {
   if (reduced) return;
-  var colors = SEASONS[season].leaves;
+  colors = colors || SEASONS[season].leaves;
   for (var i = 0; i < 16; i++) {
     var d = document.createElement("span");
     d.className = "particle";
@@ -986,7 +1052,10 @@ function recordCollection(t) {
     items.push({ seed: t.seed, season: t.season, style: t.style, leafShape: t.leafShape,
                  potLabel: t.potLabel, potPattern: t.potPattern, scene: t.scene,
                  rarity: t.rarity });
-    if (items.length > 60) items = items.slice(items.length - 60);
+    while (items.length > 60) {  // favorites are never evicted first
+      var evict = items.findIndex(function (it) { return !it.fav; });
+      items.splice(evict === -1 ? 0 : evict, 1);
+    }
     changed = true;
   }
   if (changed) {
@@ -1044,7 +1113,9 @@ var forestFilter = "all";
 var forestLimit = 8;
 function renderForest() {
   var items = lastCollection.slice().reverse().filter(function (it) {
-    return forestFilter === "all" || it.rarity === forestFilter;
+    if (forestFilter === "all") return true;
+    if (forestFilter === "fav") return !!it.fav;
+    return it.rarity === forestFilter;
   });
   var forest = document.getElementById("forest");
   forest.innerHTML = "";
@@ -1063,6 +1134,19 @@ function renderForest() {
       (item.rarity ? item.rarity + " · " : "") +
       (style ? style[1] : item.style) + " · " + LEAF_SHAPE_LABELS[item.leafShape] +
       " · " + SEASONS[item.season].label;
+    var favBtn = document.createElement("button");
+    favBtn.type = "button";
+    favBtn.className = "fav-btn";
+    favBtn.textContent = item.fav ? "★" : "☆";
+    favBtn.setAttribute("aria-pressed", item.fav ? "true" : "false");
+    favBtn.setAttribute("aria-label", "お気に入り");
+    favBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      item.fav = !item.fav;
+      try { localStorage.setItem(COLLECTION_KEY, JSON.stringify(lastCollection)); } catch (err) {}
+      renderForest();
+    });
+    fig.querySelector("figcaption").appendChild(favBtn);
     fig.addEventListener("click", function () {
       seedInput.value = item.seed;
       season = item.season;
@@ -1088,6 +1172,31 @@ document.querySelectorAll("#forest-filter button").forEach(function (btn) {
 document.getElementById("forest-more").addEventListener("click", function () {
   forestLimit += 12;
   renderForest();
+});
+
+document.getElementById("compare-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var other = document.getElementById("seed2").value.trim();
+  if (!other) return;
+  var box = document.getElementById("compare");
+  box.hidden = false;
+  box.innerHTML = "";
+  [tree, grow(other, season)].forEach(function (t) {
+    var fig = document.createElement("figure");
+    fig.innerHTML = svgString(t, false, night) + "<figcaption><b></b><br></figcaption>";
+    fig.querySelector("b").textContent = t.seed;
+    fig.querySelector("figcaption").lastChild.textContent =
+      "★".repeat(t.rarityStars) + " " + t.rarity + " · " + t.styleLabel + " · " +
+      t.leafShapeLabel + " · " + t.potLabel + "の鉢 · " + SCENE_LABELS[t.scene] +
+      " · 枝" + t.segments.length + " · 葉" + t.leaves.length;
+    fig.addEventListener("click", function () {
+      seedInput.value = t.seed;
+      render(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    box.appendChild(fig);
+  });
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
 
 /* ---- Controls ---- */
