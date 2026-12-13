@@ -163,6 +163,26 @@ STYLES = [
      0.0, ("needle", "ellipse")),
 ]
 
+# Newer archetypes. A separate roll sends about a third of words here,
+# so most existing trees keep their shape when the roster grows.
+NEW_STYLES = [
+    ("slant", "斜幹", (0.38, 0.55), (150, 185), (18, 26), (0.50, 0.75),
+     (0.70, 0.78), (0.30, 0.55), (0.04, 0.10), (0.85, 1.10), (0.90, 1.10), 0.10, 6,
+     0.01, ("heart", "ellipse", "fan")),
+    ("forest", "寄せ植え", (0.02, 0.10), (120, 160), (13, 19), (0.45, 0.70),
+     (0.68, 0.76), (0.20, 0.40), (0.0, 0.02), (0.75, 1.00), (0.80, 1.00), 0.10, 5,
+     0.005, ("clover", "round", "ellipse")),
+    ("umbrella", "傘形", (0.0, 0.06), (150, 180), (16, 22), (1.15, 1.45),
+     (0.66, 0.74), (0.10, 0.25), (0.0, 0.01), (1.00, 1.30), (1.10, 1.40), 0.35, 5,
+     0.045, ("fan", "pad", "round")),
+    ("ancient", "老木", (0.08, 0.22), (75, 105), (34, 46), (0.80, 1.10),
+     (0.66, 0.74), (0.70, 1.10), (0.01, 0.04), (0.90, 1.20), (0.85, 1.10), 0.20, 5,
+     0.03, ("heart", "clover", "ellipse")),
+    ("column", "円柱形", (0.0, 0.04), (190, 225), (14, 19), (0.22, 0.38),
+     (0.70, 0.78), (0.05, 0.15), (0.0, 0.01), (0.70, 0.95), (1.20, 1.50), 0.30, 6,
+     0.0, ("fan", "needle", "ellipse")),
+]
+
 LEAF_SHAPES = {
     "ellipse": ("楕円葉", "*"),
     "round": ("丸葉", "o"),
@@ -170,6 +190,9 @@ LEAF_SHAPES = {
     "willow": ("柳葉", "|"),
     "star": ("星葉", "+"),
     "pad": ("平葉", "="),
+    "heart": ("ハート葉", "v"),
+    "fan": ("扇葉", "Y"),
+    "clover": ("三つ葉", "8"),
 }
 
 
@@ -192,6 +215,9 @@ def grow(seed: str, season: str = "spring") -> Tree:
     leaf_rand = _rng(f"{season}:{seed}")   # leaf stream
 
     style = STYLES[int(rand.random() * len(STYLES))]
+    expansion = _rng(f"v2:{seed}")
+    if expansion.random() < 1 / 3:
+        style = NEW_STYLES[int(expansion.random() * len(NEW_STYLES))]
     (style_name, style_label, lean_r, length_r, width_r, spread_r, decay_r,
      bend_r, drift_r, leaf_scale_r, density_r, three_chance, depth,
      droop, leaf_shapes) = style
@@ -284,6 +310,14 @@ def grow(seed: str, season: str = "spring") -> Tree:
                trunk_length * 0.88, trunk_width * 0.78, depth)
         branch(base_x + 18, base_y, -math.pi / 2 + lean + 0.20,
                trunk_length * 0.66, trunk_width * 0.58, depth)
+    elif style_name == "forest":
+        grove = ((-66, 0.78, 0.62, -0.14), (-22, 0.95, 0.85, -0.04),
+                 (22, 1.0, 1.0, 0.05), (66, 0.85, 0.72, 0.15))
+        bases = tuple((base_x + dx, base_y, trunk_width * ws)
+                      for dx, _, ws, _ in grove)
+        for dx, length_scale, width_scale, tilt in grove:
+            branch(base_x + dx, base_y, -math.pi / 2 + lean + tilt,
+                   trunk_length * length_scale, trunk_width * width_scale, depth)
     else:
         bases = ((base_x, base_y, trunk_width),)
         branch(base_x, base_y, -math.pi / 2 + lean, trunk_length, trunk_width, depth)
@@ -359,6 +393,25 @@ def _leaf_svg(shape: str, leaf: Leaf) -> str:
             rad = r * 1.15 if i % 2 == 0 else r * 0.5
             points.append(f"{x + math.cos(a) * rad:.1f},{y + math.sin(a) * rad:.1f}")
         return (f'<polygon points="{" ".join(points)}" fill="{leaf.color}" opacity="0.92"/>')
+    if shape == "heart":
+        return (f'<path d="M{x:.1f} {y + r * 0.95:.1f} '
+                f'C{x - r * 1.25:.1f} {y + r * 0.1:.1f} {x - r * 0.72:.1f} {y - r * 0.95:.1f} '
+                f'{x:.1f} {y - r * 0.28:.1f} '
+                f'C{x + r * 0.72:.1f} {y - r * 0.95:.1f} {x + r * 1.25:.1f} {y + r * 0.1:.1f} '
+                f'{x:.1f} {y + r * 0.95:.1f} Z" fill="{leaf.color}" opacity="0.92" {transform}/>')
+    if shape == "fan":
+        return (f'<path d="M{x:.1f} {y + r * 0.55:.1f} '
+                f'L{x - r * 1.05:.1f} {y - r * 0.72:.1f} '
+                f'Q{x:.1f} {y - r * 1.5:.1f} {x + r * 1.05:.1f} {y - r * 0.72:.1f} Z" '
+                f'fill="{leaf.color}" opacity="0.92" {transform}/>')
+    if shape == "clover":
+        circles = "".join(
+            f'<circle cx="{x + math.cos(a) * r * 0.52:.1f}" '
+            f'cy="{y + math.sin(a) * r * 0.52:.1f}" r="{r * 0.58:.1f}" '
+            f'fill="{leaf.color}" opacity="0.92"/>'
+            for a in (-math.pi / 2, math.pi / 6, math.pi * 5 / 6)
+        )
+        return circles
     rx, ry = {"willow": (r * 1.9, r * 0.26), "pad": (r * 1.75, r * 0.40)}.get(
         shape, (r, r * 0.62))
     return (f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" '

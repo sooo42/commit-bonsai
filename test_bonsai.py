@@ -66,6 +66,13 @@ class TestGrow(unittest.TestCase):
         self.assertIn("#f2ead2", svg)  # moon
         self.assertGreater(svg.count("#f5efdc"), 50)  # stars
 
+    def test_new_styles_and_leaves_reachable(self):
+        self.assertEqual(bonsai.grow("matsu", "spring").style, "umbrella")
+        self.assertEqual(bonsai.grow("yume", "spring").style, "forest")
+        self.assertEqual(len(bonsai.grow("yume", "spring").bases), 4)
+        self.assertEqual(bonsai.grow("kaze", "spring").leaf_shape, "heart")
+        self.assertEqual(bonsai.grow("tsuki", "spring").leaf_shape, "fan")
+
     def test_unknown_season_rejected(self):
         with self.assertRaises(ValueError):
             bonsai.grow("x", "monsoon")
