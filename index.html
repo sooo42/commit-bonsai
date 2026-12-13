@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Commit Bonsai — 言葉を入れると、盆栽が育つ</title>
-<meta name="description" content="好きな言葉から、その言葉だけの盆栽が育ちます。同じ言葉ならいつも同じ木。10の樹形と6種類の葉、四季の花・実・雪つき。" />
+<meta name="description" content="好きな言葉から、その言葉だけの盆栽が育ちます。同じ言葉ならいつも同じ木。10の樹形と6種類の葉、四季で色が変わります。" />
 <meta property="og:title" content="Commit Bonsai" />
 <meta property="og:description" content="言葉を入れると、盆栽が育つ。同じ言葉ならいつも同じ木。" />
 <meta property="og:type" content="website" />
@@ -502,28 +502,11 @@ function grow(seed, season) {
                r: leaf.r * scale, rotation: leaf.rotation, color: leaf.color };
     });
   }
-  var decoSpec = {
-    spring: ["flower", 0.10, ["#fff0f3", "#f7c3d0", "#e98aa5"]],
-    summer: ["firefly", 0.03, ["#ffe89a"]],
-    autumn: ["fruit", 0.07, ["#c0392b", "#e67e22", "#d4ac0d"]],
-    winter: ["snow", 0.12, ["#ffffff"]]
-  }[season];
-  var decorations = [];
-  leaves.forEach(function (leaf) {
-    if (leafRand.random() > decoSpec[1]) return;
-    decorations.push({
-      x: leaf.x + (leafRand.random() - 0.5) * 20,
-      y: leaf.y + (leafRand.random() - 0.5) * 16,
-      r: 4 + leafRand.random() * 5,
-      kind: decoSpec[0],
-      color: decoSpec[2][Math.floor(leafRand.random() * decoSpec[2].length)]
-    });
-  });
 
   return { seed: seed, season: season, style: style[0], styleLabel: style[1],
            leafShape: leafShape, leafShapeLabel: LEAF_SHAPE_LABELS[leafShape],
            potHalfWidth: potHalfWidth, potHeight: potHeight,
-           segments: segments, leaves: leaves, decorations: decorations };
+           segments: segments, leaves: leaves };
 }
 
 /* ---- SVG rendering (mirrors bonsai.py to_svg()) ---- */
@@ -588,35 +571,6 @@ function svgString(tree, forExport) {
         '" rx="' + rx.toFixed(1) + '" ry="' + ry.toFixed(1) +
         '" fill="' + leaf.color + '" opacity="0.92" transform="rotate(' +
         rot.toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>');
-    }
-  });
-  (tree.decorations || []).forEach(function (deco, i) {
-    var x = deco.x, y = deco.y, r = deco.r;
-    var attrs = 'class="deco" data-i="' + i + '" ';
-    if (deco.kind === "flower") {
-      var petals = "";
-      for (var k = 0; k < 5; k++) {
-        petals += '<circle cx="' + (x + Math.cos(k * Math.PI * 2 / 5) * r * 0.62).toFixed(1) +
-          '" cy="' + (y + Math.sin(k * Math.PI * 2 / 5) * r * 0.62).toFixed(1) +
-          '" r="' + (r * 0.58).toFixed(1) + '" fill="' + deco.color + '" opacity="0.95"/>';
-      }
-      parts.push('<g ' + attrs + '>' + petals +
-        '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' +
-        (r * 0.34).toFixed(1) + '" fill="#f2c14e"/></g>');
-    } else if (deco.kind === "fruit") {
-      parts.push('<g ' + attrs + '><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
-        '" r="' + r.toFixed(1) + '" fill="' + deco.color + '"/>' +
-        '<circle cx="' + (x - r * 0.35).toFixed(1) + '" cy="' + (y - r * 0.35).toFixed(1) +
-        '" r="' + (r * 0.3).toFixed(1) + '" fill="#ffffff" opacity="0.55"/></g>');
-    } else if (deco.kind === "snow") {
-      parts.push('<ellipse ' + attrs + 'cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
-        '" rx="' + (r * 1.5).toFixed(1) + '" ry="' + (r * 0.55).toFixed(1) +
-        '" fill="#ffffff" opacity="0.95"/>');
-    } else {
-      parts.push('<g ' + attrs + '><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
-        '" r="' + (r * 1.6).toFixed(1) + '" fill="' + deco.color + '" opacity="0.25"/>' +
-        '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' +
-        (r * 0.55).toFixed(1) + '" fill="' + deco.color + '"/></g>');
     }
   });
   if (forExport) {

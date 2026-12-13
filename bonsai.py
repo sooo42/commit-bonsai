@@ -90,16 +90,6 @@ class Leaf:
 
 
 @dataclass(frozen=True)
-class Decoration:
-    """Seasonal extras: spring flowers, summer fireflies, autumn fruit, winter snow."""
-    x: float
-    y: float
-    r: float
-    kind: str
-    color: str
-
-
-@dataclass(frozen=True)
 class Tree:
     seed: str
     season: str
@@ -111,7 +101,6 @@ class Tree:
     pot_height: float
     segments: tuple[Segment, ...]
     leaves: tuple[Leaf, ...]
-    decorations: tuple[Decoration, ...]
 
 
 # Tree archetypes. The word picks one, so different words differ at a
@@ -297,30 +286,10 @@ def grow(seed: str, season: str = "spring") -> Tree:
             for leaf in leaves
         ]
 
-    # Seasonal decorations, sprinkled over the leaves.
-    deco_kind, deco_chance, deco_colors = {
-        "spring": ("flower", 0.10, ["#fff0f3", "#f7c3d0", "#e98aa5"]),
-        "summer": ("firefly", 0.03, ["#ffe89a"]),
-        "autumn": ("fruit", 0.07, ["#c0392b", "#e67e22", "#d4ac0d"]),
-        "winter": ("snow", 0.12, ["#ffffff"]),
-    }[season]
-    decorations: list[Decoration] = []
-    for leaf in leaves:
-        if leaf_rand.random() > deco_chance:
-            continue
-        decorations.append(Decoration(
-            x=leaf.x + (leaf_rand.random() - 0.5) * 20,
-            y=leaf.y + (leaf_rand.random() - 0.5) * 16,
-            r=4 + leaf_rand.random() * 5,
-            kind=deco_kind,
-            color=deco_colors[int(leaf_rand.random() * len(deco_colors))],
-        ))
-
     return Tree(seed=seed, season=season, style=style_name, style_label=style_label,
                 leaf_shape=leaf_shape, leaf_shape_label=LEAF_SHAPES[leaf_shape][0],
                 pot_half_width=pot_half_width, pot_height=pot_height,
-                segments=tuple(segments), leaves=tuple(leaves),
-                decorations=tuple(decorations))
+                segments=tuple(segments), leaves=tuple(leaves))
 
 
 def _leaf_svg(shape: str, leaf: Leaf) -> str:
@@ -351,27 +320,6 @@ def _leaf_svg(shape: str, leaf: Leaf) -> str:
     return (f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" '
             f'fill="{leaf.color}" opacity="0.92" {transform}/>')
 
-
-def _decoration_svg(deco: Decoration) -> str:
-    x, y, r = deco.x, deco.y, deco.r
-    if deco.kind == "flower":
-        petals = "".join(
-            f'<circle cx="{x + math.cos(i * math.pi * 2 / 5) * r * 0.62:.1f}" '
-            f'cy="{y + math.sin(i * math.pi * 2 / 5) * r * 0.62:.1f}" r="{r * 0.58:.1f}" '
-            f'fill="{deco.color}" opacity="0.95"/>'
-            for i in range(5)
-        )
-        return petals + f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 0.34:.1f}" fill="#f2c14e"/>'
-    if deco.kind == "fruit":
-        return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{deco.color}"/>'
-                f'<circle cx="{x - r * 0.35:.1f}" cy="{y - r * 0.35:.1f}" r="{r * 0.3:.1f}" '
-                f'fill="#ffffff" opacity="0.55"/>')
-    if deco.kind == "snow":
-        return (f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{r * 1.5:.1f}" ry="{r * 0.55:.1f}" '
-                f'fill="#ffffff" opacity="0.95"/>')
-    # firefly
-    return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 1.6:.1f}" fill="{deco.color}" opacity="0.25"/>'
-            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 0.55:.1f}" fill="{deco.color}"/>')  
 
 
 def to_svg(tree: Tree) -> str:
@@ -406,8 +354,6 @@ def to_svg(tree: Tree) -> str:
         )
     for leaf in tree.leaves:
         parts.append(_leaf_svg(tree.leaf_shape, leaf))
-    for deco in tree.decorations:
-        parts.append(_decoration_svg(deco))
     parts.append(
         f'<text x="36" y="{HEIGHT - 62}" font-family="monospace" font-size="20" fill="#718078">'
         f'{tree.style_label} · {tree.leaf_shape_label}</text>'
@@ -447,11 +393,6 @@ def to_ascii(tree: Tree, cols: int = 79, rows: int = 30, color: bool = True, fra
         for i in range(steps + 1):
             t = i / steps
             plot(s.x1 + (s.x2 - s.x1) * t, s.y1 + (s.y2 - s.y1) * t, ch, "bark")
-
-    if fraction >= 1.0:
-        glyph = {"flower": "*", "fruit": "o", "snow": ".", "firefly": "+"}
-        for deco in tree.decorations:
-            plot(deco.x, deco.y, glyph[deco.kind], "leaf")
 
     # Pot
     pot_row = rows - 4

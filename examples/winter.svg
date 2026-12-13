@@ -1614,44 +1614,6 @@
 <ellipse cx="683.9" cy="534.6" rx="8.3" ry="1.1" fill="#dfeaf2" opacity="0.92" transform="rotate(78 683.9 534.6)"/>
 <ellipse cx="701.1" cy="525.7" rx="20.1" ry="2.8" fill="#dfeaf2" opacity="0.92" transform="rotate(86 701.1 525.7)"/>
 <ellipse cx="688.4" cy="533.1" rx="13.9" ry="1.9" fill="#c9d9e6" opacity="0.92" transform="rotate(77 688.4 533.1)"/>
-<ellipse cx="752.8" cy="251.6" rx="11.4" ry="4.2" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="741.4" cy="249.6" rx="12.1" ry="4.4" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="750.9" cy="258.6" rx="6.7" ry="2.4" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="781.1" cy="325.6" rx="8.7" ry="3.2" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="801.8" cy="317.8" rx="10.9" ry="4.0" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="798.7" cy="321.6" rx="8.5" ry="3.1" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="819.5" cy="303.6" rx="13.4" ry="4.9" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="808.9" cy="311.8" rx="10.2" ry="3.7" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="799.9" cy="319.7" rx="10.6" ry="3.9" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="798.8" cy="376.0" rx="12.8" ry="4.7" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="828.0" cy="392.7" rx="8.2" ry="3.0" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="800.3" cy="444.6" rx="7.0" ry="2.6" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="809.2" cy="445.8" rx="10.7" ry="3.9" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="830.6" cy="407.4" rx="10.3" ry="3.8" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="845.6" cy="433.1" rx="9.1" ry="3.3" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="814.3" cy="455.0" rx="8.5" ry="3.1" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="798.6" cy="457.6" rx="7.9" ry="2.9" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="775.8" cy="447.7" rx="6.8" ry="2.5" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="819.7" cy="327.7" rx="12.4" ry="4.6" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="786.1" cy="336.5" rx="8.9" ry="3.3" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="846.3" cy="312.4" rx="6.4" ry="2.4" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="842.7" cy="362.1" rx="12.5" ry="4.6" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="827.1" cy="380.8" rx="10.0" ry="3.7" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="763.6" cy="461.9" rx="8.0" ry="3.0" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="817.4" cy="436.3" rx="13.1" ry="4.8" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="804.4" cy="438.2" rx="13.0" ry="4.8" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="785.5" cy="439.1" rx="8.3" ry="3.1" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="861.2" cy="444.8" rx="10.9" ry="4.0" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="828.8" cy="417.6" rx="12.9" ry="4.7" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="839.0" cy="464.9" rx="11.8" ry="4.3" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="805.2" cy="423.4" rx="6.5" ry="2.4" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="811.1" cy="494.0" rx="12.7" ry="4.6" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="784.9" cy="473.1" rx="7.9" ry="2.9" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="753.3" cy="506.0" rx="10.4" ry="3.8" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="757.9" cy="562.6" rx="11.2" ry="4.1" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="738.6" cy="557.8" rx="6.7" ry="2.5" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="714.2" cy="581.0" rx="8.6" ry="3.2" fill="#ffffff" opacity="0.95"/>
-<ellipse cx="691.2" cy="537.8" rx="11.3" ry="4.1" fill="#ffffff" opacity="0.95"/>
 <text x="36" y="638" font-family="monospace" font-size="20" fill="#718078">吹き流し · 柳葉</text>
 <text x="36" y="668" font-family="monospace" font-size="20" fill="#718078">commit-bonsai · hello-world · winter</text>
 </svg>
