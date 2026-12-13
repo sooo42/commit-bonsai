@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Commit Bonsai</title>
+<title>Commit Bonsai — 言葉を入れると、盆栽が育つ</title>
+<meta name="description" content="好きな言葉から、その言葉だけの盆栽が育ちます。同じ言葉ならいつも同じ木。10の樹形と6種類の葉、四季の花・実・雪つき。" />
+<meta property="og:title" content="Commit Bonsai" />
+<meta property="og:description" content="言葉を入れると、盆栽が育つ。同じ言葉ならいつも同じ木。" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://sooo42.github.io/commit-bonsai/examples/spring.svg" />
+<meta name="twitter:card" content="summary_large_image" />
 <style>
   button, input { min-height: 2.75rem; }
   body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
@@ -101,6 +107,35 @@
     line-height: 0;
   }
   .stage svg { width: 100%; height: auto; display: block; }
+  .stage { cursor: pointer; }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-0.35deg); }
+    50% { transform: rotate(0.35deg); }
+  }
+  .stage svg { transform-origin: 50% 92%; animation: sway 7s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .stage svg { animation: none; } }
+
+  .collection { margin-top: 30px; }
+  .collection h2 {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 1.15rem; margin: 0 0 4px; letter-spacing: .04em;
+  }
+  .collection .sub { color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
+  .dex { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .dex span {
+    padding: 5px 12px; border-radius: 999px; font-size: .85rem;
+    border: 1.5px solid var(--line); color: var(--muted); background: var(--panel);
+  }
+  .dex span.found { color: var(--ink); border-color: var(--accent); font-weight: 700; }
+  .forest { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .forest figure {
+    margin: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    background: var(--panel); cursor: pointer; padding: 0; text-align: left;
+  }
+  .forest figure:hover { border-color: var(--accent); }
+  .forest svg { width: 100%; height: auto; display: block; }
+  .forest figcaption { padding: 7px 10px; font-size: .8rem; color: var(--muted); line-height: 1.45; }
+  .forest figcaption b { color: var(--ink); font-family: ui-monospace, Menlo, Consolas, monospace; }
   .particle {
     position: absolute; top: -14px; border-radius: 60% 40% 60% 40%;
     opacity: 0; pointer-events: none;
@@ -186,10 +221,20 @@
   </p>
 
   <div class="actions">
+    <button type="button" id="share">🔗 この木のリンクをコピー</button>
     <button type="button" id="replay">↻ もう一度育てる</button>
     <button type="button" id="dl-svg">SVGを保存</button>
     <button type="button" id="dl-png">PNGを保存</button>
   </div>
+
+  <section class="collection" aria-label="樹形図鑑と森ギャラリー">
+    <h2>樹形図鑑</h2>
+    <p class="sub" id="dex-sub">言葉を入れるたびに、見つけた樹形が記録されます。</p>
+    <div class="dex" id="dex"></div>
+    <h2>森ギャラリー</h2>
+    <p class="sub">育てた木がここに並びます。タップするとその木に戻れます。</p>
+    <div class="forest" id="forest"></div>
+  </section>
 
   <div class="cmd">
     <code id="cli"></code>
@@ -457,10 +502,28 @@ function grow(seed, season) {
                r: leaf.r * scale, rotation: leaf.rotation, color: leaf.color };
     });
   }
+  var decoSpec = {
+    spring: ["flower", 0.10, ["#fff0f3", "#f7c3d0", "#e98aa5"]],
+    summer: ["firefly", 0.03, ["#ffe89a"]],
+    autumn: ["fruit", 0.07, ["#c0392b", "#e67e22", "#d4ac0d"]],
+    winter: ["snow", 0.12, ["#ffffff"]]
+  }[season];
+  var decorations = [];
+  leaves.forEach(function (leaf) {
+    if (leafRand.random() > decoSpec[1]) return;
+    decorations.push({
+      x: leaf.x + (leafRand.random() - 0.5) * 20,
+      y: leaf.y + (leafRand.random() - 0.5) * 16,
+      r: 4 + leafRand.random() * 5,
+      kind: decoSpec[0],
+      color: decoSpec[2][Math.floor(leafRand.random() * decoSpec[2].length)]
+    });
+  });
+
   return { seed: seed, season: season, style: style[0], styleLabel: style[1],
            leafShape: leafShape, leafShapeLabel: LEAF_SHAPE_LABELS[leafShape],
            potHalfWidth: potHalfWidth, potHeight: potHeight,
-           segments: segments, leaves: leaves };
+           segments: segments, leaves: leaves, decorations: decorations };
 }
 
 /* ---- SVG rendering (mirrors bonsai.py to_svg()) ---- */
@@ -527,7 +590,38 @@ function svgString(tree, forExport) {
         rot.toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>');
     }
   });
+  (tree.decorations || []).forEach(function (deco, i) {
+    var x = deco.x, y = deco.y, r = deco.r;
+    var attrs = 'class="deco" data-i="' + i + '" ';
+    if (deco.kind === "flower") {
+      var petals = "";
+      for (var k = 0; k < 5; k++) {
+        petals += '<circle cx="' + (x + Math.cos(k * Math.PI * 2 / 5) * r * 0.62).toFixed(1) +
+          '" cy="' + (y + Math.sin(k * Math.PI * 2 / 5) * r * 0.62).toFixed(1) +
+          '" r="' + (r * 0.58).toFixed(1) + '" fill="' + deco.color + '" opacity="0.95"/>';
+      }
+      parts.push('<g ' + attrs + '>' + petals +
+        '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' +
+        (r * 0.34).toFixed(1) + '" fill="#f2c14e"/></g>');
+    } else if (deco.kind === "fruit") {
+      parts.push('<g ' + attrs + '><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
+        '" r="' + r.toFixed(1) + '" fill="' + deco.color + '"/>' +
+        '<circle cx="' + (x - r * 0.35).toFixed(1) + '" cy="' + (y - r * 0.35).toFixed(1) +
+        '" r="' + (r * 0.3).toFixed(1) + '" fill="#ffffff" opacity="0.55"/></g>');
+    } else if (deco.kind === "snow") {
+      parts.push('<ellipse ' + attrs + 'cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
+        '" rx="' + (r * 1.5).toFixed(1) + '" ry="' + (r * 0.55).toFixed(1) +
+        '" fill="#ffffff" opacity="0.95"/>');
+    } else {
+      parts.push('<g ' + attrs + '><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
+        '" r="' + (r * 1.6).toFixed(1) + '" fill="' + deco.color + '" opacity="0.25"/>' +
+        '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' +
+        (r * 0.55).toFixed(1) + '" fill="' + deco.color + '"/></g>');
+    }
+  });
   if (forExport) {
+    parts.push('<text x="36" y="' + (H - 62) + '" font-family="monospace" font-size="20" fill="#718078">' +
+      esc(tree.styleLabel) + ' · ' + esc(tree.leafShapeLabel) + '</text>');
     parts.push('<text x="36" y="' + (H - 32) + '" font-family="monospace" font-size="20" fill="#718078">' +
       'commit-bonsai · ' + esc(tree.seed) + ' · ' + tree.season + '</text>');
   }
@@ -551,6 +645,13 @@ function render(animate) {
   tree = grow(seedInput.value, season);
   stage.innerHTML = svgString(tree, false);
   addParticles();
+  try {
+    var url = new URL(location.href);
+    url.searchParams.set("seed", tree.seed);
+    url.searchParams.set("season", season);
+    history.replaceState(null, "", url);
+  } catch (e) {}
+  recordCollection(tree);
   document.getElementById("meta-seed").textContent = "🌱 " + tree.seed;
   document.getElementById("meta-season").textContent = SEASONS[season].label + "（" + season + "）";
   document.getElementById("meta-stats").textContent =
@@ -628,6 +729,68 @@ function animateGrowth() {
   animId = requestAnimationFrame(frame);
 }
 
+/* ---- Collection: style dex + forest gallery (localStorage) ---- */
+var COLLECTION_KEY = "commit-bonsai-collection-v1";
+function loadCollection() {
+  try { return JSON.parse(localStorage.getItem(COLLECTION_KEY) || "[]"); }
+  catch (e) { return []; }
+}
+function recordCollection(t) {
+  var items = loadCollection();
+  var exists = items.some(function (it) { return it.seed === t.seed && it.season === t.season; });
+  if (!exists) {
+    items.push({ seed: t.seed, season: t.season, style: t.style, leafShape: t.leafShape });
+    if (items.length > 60) items = items.slice(items.length - 60);
+    try { localStorage.setItem(COLLECTION_KEY, JSON.stringify(items)); } catch (e) {}
+  }
+  renderCollection(items);
+}
+function miniSvg(item) {
+  var t = grow(item.seed, item.season);
+  var slim = Object.assign({}, t, {
+    segments: t.segments.filter(function (s) { return s.width > 2.2; }),
+    leaves: t.leaves.filter(function (_, i) { return i % 2 === 0; })
+  });
+  return svgString(slim, false);
+}
+function renderCollection(items) {
+  var foundStyles = {}, combos = {};
+  items.forEach(function (it) {
+    foundStyles[it.style] = true;
+    combos[it.style + "/" + it.leafShape] = true;
+  });
+  var dex = document.getElementById("dex");
+  dex.innerHTML = STYLES.map(function (s) {
+    var found = foundStyles[s[0]];
+    return '<span class="' + (found ? "found" : "") + '">' +
+      (found ? s[1] : "？？？") + "</span>";
+  }).join("");
+  document.getElementById("dex-sub").textContent =
+    "樹形 " + Object.keys(foundStyles).length + " / " + STYLES.length +
+    " 種 · 組み合わせ " + Object.keys(combos).length + " / 60 · 育てた木 " + items.length + " 本";
+  var forest = document.getElementById("forest");
+  forest.innerHTML = "";
+  items.slice(-12).reverse().forEach(function (item) {
+    var fig = document.createElement("figure");
+    fig.innerHTML = miniSvg(item) + "<figcaption><b></b><br></figcaption>";
+    fig.querySelector("b").textContent = item.seed;
+    var style = STYLES.filter(function (s) { return s[0] === item.style; })[0];
+    fig.querySelector("figcaption").lastChild.textContent =
+      (style ? style[1] : item.style) + " · " + LEAF_SHAPE_LABELS[item.leafShape] +
+      " · " + SEASONS[item.season].label;
+    fig.addEventListener("click", function () {
+      seedInput.value = item.seed;
+      season = item.season;
+      document.querySelectorAll(".seasons button").forEach(function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-season") === season ? "true" : "false");
+      });
+      render(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    forest.appendChild(fig);
+  });
+}
+
 /* ---- Controls ---- */
 document.getElementById("form").addEventListener("submit", function (e) {
   e.preventDefault();
@@ -702,6 +865,41 @@ document.getElementById("copy").addEventListener("click", function () {
     ta.remove(); done();
   }
 });
+
+document.getElementById("share").addEventListener("click", function () {
+  var btn = this;
+  function done() {
+    btn.textContent = "リンクをコピーした ✓";
+    setTimeout(function () { btn.textContent = "🔗 この木のリンクをコピー"; }, 1800);
+  }
+  if (navigator.share) {
+    navigator.share({ title: "Commit Bonsai", text: "「" + tree.seed + "」の盆栽",
+                      url: location.href }).catch(function () {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(location.href).then(done, done);
+  } else {
+    var ta = document.createElement("textarea");
+    ta.value = location.href; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove(); done();
+  }
+});
+stage.addEventListener("click", function () { addParticles(); addParticles(); });
+
+/* Restore seed/season from a shared link (?seed=...&season=...) */
+(function initFromUrl() {
+  try {
+    var params = new URLSearchParams(location.search);
+    if (params.get("seed")) seedInput.value = params.get("seed");
+    if (SEASONS[params.get("season")]) {
+      season = params.get("season");
+      document.querySelectorAll(".seasons button").forEach(function (b) {
+        b.setAttribute("aria-pressed",
+          b.getAttribute("data-season") === season ? "true" : "false");
+      });
+    }
+  } catch (e) {}
+})();
 
 render(true);
 </script>

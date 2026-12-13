@@ -52,6 +52,12 @@ class TestGrow(unittest.TestCase):
             tops.append(min(s.y1 for s in tree.segments))
         self.assertGreater(max(tops) - min(tops), 100)
 
+    def test_seasonal_decorations(self):
+        kinds = {s: bonsai.grow("ramen", s).decorations[0].kind
+                 for s in ("spring", "summer", "autumn", "winter")}
+        self.assertEqual(kinds, {"spring": "flower", "summer": "firefly",
+                                 "autumn": "fruit", "winter": "snow"})
+
     def test_unknown_season_rejected(self):
         with self.assertRaises(ValueError):
             bonsai.grow("x", "monsoon")

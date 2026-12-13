@@ -2315,6 +2315,35 @@
 <ellipse cx="696.4" cy="542.6" rx="24.8" ry="3.4" fill="#2f7d5b" opacity="0.92" transform="rotate(78 696.4 542.6)"/>
 <ellipse cx="730.4" cy="536.7" rx="21.9" ry="3.0" fill="#43a06f" opacity="0.92" transform="rotate(57 730.4 536.7)"/>
 <ellipse cx="729.8" cy="517.3" rx="25.2" ry="3.4" fill="#1f5c40" opacity="0.92" transform="rotate(63 729.8 517.3)"/>
+<circle cx="832.0" cy="312.2" r="12.0" fill="#ffe89a" opacity="0.25"/><circle cx="832.0" cy="312.2" r="4.1" fill="#ffe89a"/>
+<circle cx="799.0" cy="445.5" r="10.8" fill="#ffe89a" opacity="0.25"/><circle cx="799.0" cy="445.5" r="3.7" fill="#ffe89a"/>
+<circle cx="800.7" cy="446.0" r="12.1" fill="#ffe89a" opacity="0.25"/><circle cx="800.7" cy="446.0" r="4.1" fill="#ffe89a"/>
+<circle cx="837.1" cy="390.9" r="11.3" fill="#ffe89a" opacity="0.25"/><circle cx="837.1" cy="390.9" r="3.9" fill="#ffe89a"/>
+<circle cx="873.7" cy="402.3" r="6.5" fill="#ffe89a" opacity="0.25"/><circle cx="873.7" cy="402.3" r="2.2" fill="#ffe89a"/>
+<circle cx="875.6" cy="421.2" r="13.2" fill="#ffe89a" opacity="0.25"/><circle cx="875.6" cy="421.2" r="4.5" fill="#ffe89a"/>
+<circle cx="830.7" cy="423.1" r="8.1" fill="#ffe89a" opacity="0.25"/><circle cx="830.7" cy="423.1" r="2.8" fill="#ffe89a"/>
+<circle cx="819.4" cy="448.8" r="13.9" fill="#ffe89a" opacity="0.25"/><circle cx="819.4" cy="448.8" r="4.8" fill="#ffe89a"/>
+<circle cx="822.1" cy="456.3" r="7.9" fill="#ffe89a" opacity="0.25"/><circle cx="822.1" cy="456.3" r="2.7" fill="#ffe89a"/>
+<circle cx="826.1" cy="314.0" r="13.8" fill="#ffe89a" opacity="0.25"/><circle cx="826.1" cy="314.0" r="4.7" fill="#ffe89a"/>
+<circle cx="809.2" cy="324.5" r="8.8" fill="#ffe89a" opacity="0.25"/><circle cx="809.2" cy="324.5" r="3.0" fill="#ffe89a"/>
+<circle cx="826.2" cy="320.1" r="7.9" fill="#ffe89a" opacity="0.25"/><circle cx="826.2" cy="320.1" r="2.7" fill="#ffe89a"/>
+<circle cx="813.0" cy="337.2" r="9.7" fill="#ffe89a" opacity="0.25"/><circle cx="813.0" cy="337.2" r="3.3" fill="#ffe89a"/>
+<circle cx="827.1" cy="329.9" r="13.5" fill="#ffe89a" opacity="0.25"/><circle cx="827.1" cy="329.9" r="4.6" fill="#ffe89a"/>
+<circle cx="825.8" cy="384.5" r="10.4" fill="#ffe89a" opacity="0.25"/><circle cx="825.8" cy="384.5" r="3.6" fill="#ffe89a"/>
+<circle cx="859.4" cy="331.0" r="7.0" fill="#ffe89a" opacity="0.25"/><circle cx="859.4" cy="331.0" r="2.4" fill="#ffe89a"/>
+<circle cx="837.4" cy="384.5" r="9.5" fill="#ffe89a" opacity="0.25"/><circle cx="837.4" cy="384.5" r="3.3" fill="#ffe89a"/>
+<circle cx="842.3" cy="406.1" r="9.0" fill="#ffe89a" opacity="0.25"/><circle cx="842.3" cy="406.1" r="3.1" fill="#ffe89a"/>
+<circle cx="769.3" cy="469.8" r="9.6" fill="#ffe89a" opacity="0.25"/><circle cx="769.3" cy="469.8" r="3.3" fill="#ffe89a"/>
+<circle cx="852.7" cy="364.4" r="13.8" fill="#ffe89a" opacity="0.25"/><circle cx="852.7" cy="364.4" r="4.7" fill="#ffe89a"/>
+<circle cx="866.8" cy="390.4" r="10.2" fill="#ffe89a" opacity="0.25"/><circle cx="866.8" cy="390.4" r="3.5" fill="#ffe89a"/>
+<circle cx="844.8" cy="397.4" r="9.2" fill="#ffe89a" opacity="0.25"/><circle cx="844.8" cy="397.4" r="3.2" fill="#ffe89a"/>
+<circle cx="794.1" cy="417.8" r="10.7" fill="#ffe89a" opacity="0.25"/><circle cx="794.1" cy="417.8" r="3.7" fill="#ffe89a"/>
+<circle cx="845.5" cy="435.2" r="8.5" fill="#ffe89a" opacity="0.25"/><circle cx="845.5" cy="435.2" r="2.9" fill="#ffe89a"/>
+<circle cx="862.8" cy="491.8" r="8.5" fill="#ffe89a" opacity="0.25"/><circle cx="862.8" cy="491.8" r="2.9" fill="#ffe89a"/>
+<circle cx="819.9" cy="476.5" r="7.4" fill="#ffe89a" opacity="0.25"/><circle cx="819.9" cy="476.5" r="2.5" fill="#ffe89a"/>
+<circle cx="840.5" cy="478.3" r="13.4" fill="#ffe89a" opacity="0.25"/><circle cx="840.5" cy="478.3" r="4.6" fill="#ffe89a"/>
+<circle cx="724.0" cy="573.2" r="9.5" fill="#ffe89a" opacity="0.25"/><circle cx="724.0" cy="573.2" r="3.3" fill="#ffe89a"/>
+<circle cx="720.9" cy="578.5" r="13.0" fill="#ffe89a" opacity="0.25"/><circle cx="720.9" cy="578.5" r="4.5" fill="#ffe89a"/>
 <text x="36" y="638" font-family="monospace" font-size="20" fill="#718078">吹き流し · 柳葉</text>
 <text x="36" y="668" font-family="monospace" font-size="20" fill="#718078">commit-bonsai · hello-world · summer</text>
 </svg>
