@@ -67,11 +67,21 @@ class TestGrow(unittest.TestCase):
         self.assertGreater(svg.count("#f5efdc"), 50)  # stars
 
     def test_new_styles_and_leaves_reachable(self):
-        self.assertEqual(bonsai.grow("matsu", "spring").style, "umbrella")
+        self.assertEqual(bonsai.grow("tsuru", "spring").style, "umbrella")
         self.assertEqual(bonsai.grow("yume", "spring").style, "forest")
         self.assertEqual(len(bonsai.grow("yume", "spring").bases), 4)
         self.assertEqual(bonsai.grow("kaze", "spring").leaf_shape, "heart")
-        self.assertEqual(bonsai.grow("tsuki", "spring").leaf_shape, "fan")
+        self.assertEqual(bonsai.grow("hikari", "spring").leaf_shape, "drop")
+
+    def test_rarity_traits(self):
+        gold = bonsai.grow("bonsai", "spring")
+        self.assertTrue(gold.gold_pot)
+        self.assertEqual(gold.rarity, "SSR")
+        self.assertEqual(gold.pot_label, "金")
+        variegated = bonsai.grow("sora", "spring")
+        self.assertTrue(variegated.variegated)
+        self.assertEqual(variegated.rarity, "SR")
+        self.assertEqual(bonsai.grow("kanina", "spring").rarity, "UR")
 
     def test_unknown_season_rejected(self):
         with self.assertRaises(ValueError):

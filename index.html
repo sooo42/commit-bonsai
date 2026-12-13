@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Commit Bonsai — 言葉を入れると、盆栽が育つ</title>
-<meta name="description" content="好きな言葉から、その言葉だけの盆栽が育ちます。同じ言葉ならいつも同じ木。15の樹形と9種類の葉、四季で色が変わります。" />
+<meta name="description" content="好きな言葉から、その言葉だけの盆栽が育ちます。同じ言葉ならいつも同じ木。20の樹形と12種類の葉、四季で色が変わります。" />
 <meta property="og:title" content="Commit Bonsai" />
 <meta property="og:description" content="言葉を入れると、盆栽が育つ。同じ言葉ならいつも同じ木。" />
 <meta property="og:type" content="website" />
@@ -215,6 +215,7 @@
       <button type="button" data-word="commit">commit</button>
       <button type="button" data-word="yume">yume</button>
       <button type="button" data-word="matsu">matsu</button>
+      <button type="button" data-word="bonsai">bonsai</button>
     </div>
   </div>
 
@@ -408,10 +409,18 @@ var NEW_STYLES = [
   ["ancient", "老木", [0.08,0.22], [75,105], [34,46], [0.80,1.10], [0.66,0.74], [0.70,1.10], [0.01,0.04], [0.90,1.20], [0.85,1.10], 0.20, 5, 0.03, ["heart","clover","ellipse"]],
   ["column", "円柱形", [0.0,0.04], [190,225], [14,19], [0.22,0.38], [0.70,0.78], [0.05,0.15], [0.0,0.01], [0.70,0.95], [1.20,1.50], 0.30, 6, 0.0, ["fan","needle","ellipse"]]
 ];
-var ALL_STYLES = STYLES.concat(NEW_STYLES);
+var NEW_STYLES_2 = [
+  ["topiary", "玉仕立て", [0.0,0.05], [95,125], [20,28], [0.75,1.00], [0.70,0.78], [0.08,0.20], [0.0,0.01], [0.70,0.95], [1.35,1.70], 0.50, 5, 0.01, ["round","clover","diamond"]],
+  ["giant", "大樹", [0.02,0.12], [195,235], [36,48], [0.90,1.20], [0.68,0.76], [0.25,0.50], [0.0,0.03], [1.05,1.35], [1.00,1.30], 0.25, 6, 0.01, ["ellipse","drop","heart"]],
+  ["miniature", "豆盆栽", [0.02,0.14], [55,80], [16,24], [0.60,0.90], [0.66,0.74], [0.30,0.60], [0.0,0.03], [0.55,0.80], [0.90,1.20], 0.20, 4, 0.01, ["clover","diamond","round"]],
+  ["flame", "炎形", [0.0,0.06], [175,215], [15,21], [0.35,0.55], [0.70,0.78], [0.35,0.65], [0.0,0.02], [0.75,1.00], [1.10,1.40], 0.30, 6, -0.025, ["drop","crescent","willow"]],
+  ["spiral", "螺旋幹", [0.05,0.18], [160,200], [16,23], [0.45,0.70], [0.68,0.76], [1.15,1.60], [0.14,0.24], [0.80,1.05], [0.85,1.10], 0.12, 6, 0.0, ["crescent","fan","ellipse"]]
+];
+var ALL_STYLES = STYLES.concat(NEW_STYLES, NEW_STYLES_2);
 var LEAF_SHAPE_LABELS = { ellipse: "楕円葉", round: "丸葉", needle: "針葉",
                           willow: "柳葉", star: "星葉", pad: "平葉",
-                          heart: "ハート葉", fan: "扇葉", clover: "三つ葉" };
+                          heart: "ハート葉", fan: "扇葉", clover: "三つ葉",
+                          drop: "雫葉", crescent: "三日月葉", diamond: "菱葉" };
 var POT_COLORS = [
   ["素焼き", "#a15c3f", "#7d4630"], ["藍", "#33526e", "#243c52"],
   ["青磁", "#7fa08e", "#5d7d6c"], ["黒陶", "#3a3a3c", "#262628"],
@@ -433,6 +442,13 @@ function grow(seed, season) {
   if (expansion.random() < 1 / 3) {
     style = NEW_STYLES[Math.floor(expansion.random() * NEW_STYLES.length)];
   }
+  var expansion2 = new PythonRandom(sha256Bytes("v3:" + seed));
+  if (expansion2.random() < 0.25) {
+    style = NEW_STYLES_2[Math.floor(expansion2.random() * NEW_STYLES_2.length)];
+  }
+  var rare = new PythonRandom(sha256Bytes("rare:" + seed));
+  var goldPot = rare.random() < 0.04;
+  var variegated = rare.random() < 0.07;
   var direction = rand.random() < 0.5 ? -1 : 1;
   function pick(range) { return range[0] + rand.random() * (range[1] - range[0]); }
   var lean = pick(style[2]) * direction;
@@ -545,6 +561,7 @@ function grow(seed, season) {
   }
 
   var pot = rand.choice(POT_COLORS);
+  if (goldPot) pot = ["金", "#c9a227", "#9c7c1c"];
   var potPattern = rand.choice(POT_PATTERNS);
   var scene = rand.choice(SCENES_LIST);
   var stoneCount = 3 + Math.floor(rand.random() * 4);
@@ -560,7 +577,14 @@ function grow(seed, season) {
                H - 160 + rand.random() * 6, 14 + rand.random() * 22]);
   }
 
+  var rarity = goldPot && variegated ? ["UR", 5]
+             : goldPot ? ["SSR", 4]
+             : variegated ? ["SR", 3]
+             : leafShapes.length >= 2 ? ["R", 2] : ["N", 1];
+
   return { seed: seed, season: season, style: style[0], styleLabel: style[1],
+           goldPot: goldPot, variegated: variegated,
+           rarity: rarity[0], rarityStars: rarity[1],
            leafShape: leafShape, leafShapeLabel: LEAF_SHAPE_LABELS[leafShape],
            potHalfWidth: potHalfWidth, potHeight: potHeight,
            potLabel: pot[0], potColor: pot[1], potDark: pot[2],
@@ -706,6 +730,9 @@ function svgString(tree, forExport, night) {
     }
   });
   tree.leaves.forEach(function (leaf, i) {
+    if (tree.variegated && i % 4 === 0) {
+      leaf = Object.assign({}, leaf, { color: "#f4f1e2" });
+    }
     var attrs = 'class="leaf" data-i="' + i + '" data-x="' + leaf.x.toFixed(1) +
       '" data-y="' + leaf.y.toFixed(1) + '" data-rot="' + leaf.rotation.toFixed(0) + '" ';
     var x = leaf.x, y = leaf.y, r = leaf.r, rot = leaf.rotation;
@@ -753,6 +780,31 @@ function svgString(tree, forExport, night) {
           '" r="' + (r * 0.58).toFixed(1) + '" fill="' + leaf.color + '" opacity="0.92"/>';
       }).join("");
       parts.push('<g ' + attrs + '>' + circles + '</g>');
+    } else if (tree.leafShape === "drop") {
+      parts.push('<path ' + attrs + 'd="M' + x.toFixed(1) + ' ' + (y - r * 1.25).toFixed(1) +
+        ' C' + (x + r * 0.85).toFixed(1) + ' ' + (y - r * 0.1).toFixed(1) + ' ' +
+        (x + r * 0.72).toFixed(1) + ' ' + (y + r * 0.85).toFixed(1) + ' ' +
+        x.toFixed(1) + ' ' + (y + r * 0.85).toFixed(1) +
+        ' C' + (x - r * 0.72).toFixed(1) + ' ' + (y + r * 0.85).toFixed(1) + ' ' +
+        (x - r * 0.85).toFixed(1) + ' ' + (y - r * 0.1).toFixed(1) + ' ' +
+        x.toFixed(1) + ' ' + (y - r * 1.25).toFixed(1) + ' Z" fill="' + leaf.color +
+        '" opacity="0.92" transform="rotate(' + rot.toFixed(0) + ' ' + x.toFixed(1) +
+        ' ' + y.toFixed(1) + ')"/>');
+    } else if (tree.leafShape === "crescent") {
+      parts.push('<path ' + attrs + 'd="M' + (x + r * 0.85).toFixed(1) + ' ' +
+        (y - r * 1.05).toFixed(1) + ' A' + (r * 1.25).toFixed(1) + ' ' +
+        (r * 1.25).toFixed(1) + ' 0 1 0 ' + (x + r * 0.85).toFixed(1) + ' ' +
+        (y + r * 1.05).toFixed(1) + ' A' + r.toFixed(1) + ' ' + r.toFixed(1) +
+        ' 0 1 1 ' + (x + r * 0.85).toFixed(1) + ' ' + (y - r * 1.05).toFixed(1) +
+        ' Z" fill="' + leaf.color + '" opacity="0.92" transform="rotate(' +
+        rot.toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>');
+    } else if (tree.leafShape === "diamond") {
+      parts.push('<polygon ' + attrs + 'points="' + x.toFixed(1) + ',' +
+        (y - r * 1.2).toFixed(1) + ' ' + (x + r * 0.78).toFixed(1) + ',' + y.toFixed(1) +
+        ' ' + x.toFixed(1) + ',' + (y + r * 1.2).toFixed(1) + ' ' +
+        (x - r * 0.78).toFixed(1) + ',' + y.toFixed(1) + '" fill="' + leaf.color +
+        '" opacity="0.92" transform="rotate(' + rot.toFixed(0) + ' ' + x.toFixed(1) +
+        ' ' + y.toFixed(1) + ')"/>');
     } else {
       var rx = tree.leafShape === "willow" ? r * 1.9 : tree.leafShape === "pad" ? r * 1.75 : r;
       var ry = tree.leafShape === "willow" ? r * 0.26 : tree.leafShape === "pad" ? r * 0.40 : r * 0.62;
@@ -805,6 +857,8 @@ function render(animate) {
   document.getElementById("meta-seed").textContent = "🌱 " + tree.seed;
   document.getElementById("meta-season").textContent = SEASONS[season].label + "（" + season + "）";
   document.getElementById("meta-stats").textContent =
+    "★".repeat(tree.rarityStars) + " " + tree.rarity +
+    (tree.goldPot ? " · 金の鉢" : "") + (tree.variegated ? " · 斑入り" : "") + " · " +
     tree.styleLabel + "（" + tree.style + "）· " + tree.leafShapeLabel + " · " +
     tree.potLabel + "の鉢（" + POT_PATTERN_LABELS[tree.potPattern] + "）· " +
     SCENE_LABELS[tree.scene] + " · " +
@@ -920,7 +974,7 @@ function renderCollection(items) {
   }).join("");
   document.getElementById("dex-sub").textContent =
     "樹形 " + Object.keys(foundStyles).length + " / " + ALL_STYLES.length +
-    " 種 · 組み合わせ " + Object.keys(combos).length + " / 135 · 育てた木 " + items.length + " 本";
+    " 種 · 組み合わせ " + Object.keys(combos).length + " / 240 · 育てた木 " + items.length + " 本";
   var forest = document.getElementById("forest");
   forest.innerHTML = "";
   items.slice(-12).reverse().forEach(function (item) {

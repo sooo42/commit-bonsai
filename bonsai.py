@@ -19,7 +19,7 @@ import math
 import random
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 SEASONS = {
@@ -121,6 +121,10 @@ class Tree:
     stones: tuple[tuple[float, float, float], ...]
     moss: tuple[tuple[float, float, float], ...]
     bases: tuple[tuple[float, float, float], ...]  # trunk bases (x, y, width) for roots
+    gold_pot: bool
+    variegated: bool
+    rarity: str
+    rarity_stars: int
     segments: tuple[Segment, ...]
     leaves: tuple[Leaf, ...]
 
@@ -183,6 +187,25 @@ NEW_STYLES = [
      0.0, ("fan", "needle", "ellipse")),
 ]
 
+# Third roster, reached by another separate roll (see grow()).
+NEW_STYLES_2 = [
+    ("topiary", "玉仕立て", (0.0, 0.05), (95, 125), (20, 28), (0.75, 1.00),
+     (0.70, 0.78), (0.08, 0.20), (0.0, 0.01), (0.70, 0.95), (1.35, 1.70), 0.50, 5,
+     0.01, ("round", "clover", "diamond")),
+    ("giant", "大樹", (0.02, 0.12), (195, 235), (36, 48), (0.90, 1.20),
+     (0.68, 0.76), (0.25, 0.50), (0.0, 0.03), (1.05, 1.35), (1.00, 1.30), 0.25, 6,
+     0.01, ("ellipse", "drop", "heart")),
+    ("miniature", "豆盆栽", (0.02, 0.14), (55, 80), (16, 24), (0.60, 0.90),
+     (0.66, 0.74), (0.30, 0.60), (0.0, 0.03), (0.55, 0.80), (0.90, 1.20), 0.20, 4,
+     0.01, ("clover", "diamond", "round")),
+    ("flame", "炎形", (0.0, 0.06), (175, 215), (15, 21), (0.35, 0.55),
+     (0.70, 0.78), (0.35, 0.65), (0.0, 0.02), (0.75, 1.00), (1.10, 1.40), 0.30, 6,
+     -0.025, ("drop", "crescent", "willow")),
+    ("spiral", "螺旋幹", (0.05, 0.18), (160, 200), (16, 23), (0.45, 0.70),
+     (0.68, 0.76), (1.15, 1.60), (0.14, 0.24), (0.80, 1.05), (0.85, 1.10), 0.12, 6,
+     0.0, ("crescent", "fan", "ellipse")),
+]
+
 LEAF_SHAPES = {
     "ellipse": ("楕円葉", "*"),
     "round": ("丸葉", "o"),
@@ -193,6 +216,9 @@ LEAF_SHAPES = {
     "heart": ("ハート葉", "v"),
     "fan": ("扇葉", "Y"),
     "clover": ("三つ葉", "8"),
+    "drop": ("雫葉", "'"),
+    "crescent": ("三日月葉", ")"),
+    "diamond": ("菱葉", "x"),
 }
 
 
@@ -218,6 +244,12 @@ def grow(seed: str, season: str = "spring") -> Tree:
     expansion = _rng(f"v2:{seed}")
     if expansion.random() < 1 / 3:
         style = NEW_STYLES[int(expansion.random() * len(NEW_STYLES))]
+    expansion2 = _rng(f"v3:{seed}")
+    if expansion2.random() < 0.25:
+        style = NEW_STYLES_2[int(expansion2.random() * len(NEW_STYLES_2))]
+    rare = _rng(f"rare:{seed}")
+    gold_pot = rare.random() < 0.04
+    variegated = rare.random() < 0.07
     (style_name, style_label, lean_r, length_r, width_r, spread_r, decay_r,
      bend_r, drift_r, leaf_scale_r, density_r, three_chance, depth,
      droop, leaf_shapes) = style
@@ -347,6 +379,8 @@ def grow(seed: str, season: str = "spring") -> Tree:
 
     # Pot and backdrop, drawn after growth so the tree itself never changes.
     pot_label, pot_color, pot_dark = rand.choice(POT_COLORS)
+    if gold_pot:
+        pot_label, pot_color, pot_dark = "金", "#c9a227", "#9c7c1c"
     pot_pattern = rand.choice(list(POT_PATTERNS))
     scene = rand.choice(list(SCENES))
     stones = tuple(
@@ -362,12 +396,23 @@ def grow(seed: str, season: str = "spring") -> Tree:
         for _ in range(2 + int(rand.random() * 3))
     )
 
+    # Rarity: rare traits stack. Gold pot 4%, variegated leaves 7%.
+    rarity, rarity_stars = (
+        ("UR", 5) if gold_pot and variegated else
+        ("SSR", 4) if gold_pot else
+        ("SR", 3) if variegated else
+        ("R", 2) if len(leaf_shapes) >= 2 else
+        ("N", 1)
+    )
+
     return Tree(seed=seed, season=season, style=style_name, style_label=style_label,
                 leaf_shape=leaf_shape, leaf_shape_label=LEAF_SHAPES[leaf_shape][0],
                 pot_half_width=pot_half_width, pot_height=pot_height,
                 pot_label=pot_label, pot_color=pot_color, pot_dark=pot_dark,
                 pot_pattern=pot_pattern, scene=scene, stones=stones, moss=moss,
-                bases=bases, segments=tuple(segments), leaves=tuple(leaves))
+                bases=bases, gold_pot=gold_pot, variegated=variegated,
+                rarity=rarity, rarity_stars=rarity_stars,
+                segments=tuple(segments), leaves=tuple(leaves))
 
 
 def _leaf_svg(shape: str, leaf: Leaf) -> str:
@@ -412,6 +457,21 @@ def _leaf_svg(shape: str, leaf: Leaf) -> str:
             for a in (-math.pi / 2, math.pi / 6, math.pi * 5 / 6)
         )
         return circles
+    if shape == "drop":
+        return (f'<path d="M{x:.1f} {y - r * 1.25:.1f} '
+                f'C{x + r * 0.85:.1f} {y - r * 0.1:.1f} {x + r * 0.72:.1f} {y + r * 0.85:.1f} '
+                f'{x:.1f} {y + r * 0.85:.1f} '
+                f'C{x - r * 0.72:.1f} {y + r * 0.85:.1f} {x - r * 0.85:.1f} {y - r * 0.1:.1f} '
+                f'{x:.1f} {y - r * 1.25:.1f} Z" fill="{leaf.color}" opacity="0.92" {transform}/>')
+    if shape == "crescent":
+        return (f'<path d="M{x + r * 0.85:.1f} {y - r * 1.05:.1f} '
+                f'A{r * 1.25:.1f} {r * 1.25:.1f} 0 1 0 {x + r * 0.85:.1f} {y + r * 1.05:.1f} '
+                f'A{r * 1.0:.1f} {r * 1.0:.1f} 0 1 1 {x + r * 0.85:.1f} {y - r * 1.05:.1f} Z" '
+                f'fill="{leaf.color}" opacity="0.92" {transform}/>')
+    if shape == "diamond":
+        return (f'<polygon points="{x:.1f},{y - r * 1.2:.1f} {x + r * 0.78:.1f},{y:.1f} '
+                f'{x:.1f},{y + r * 1.2:.1f} {x - r * 0.78:.1f},{y:.1f}" '
+                f'fill="{leaf.color}" opacity="0.92" {transform}/>')
     rx, ry = {"willow": (r * 1.9, r * 0.26), "pad": (r * 1.75, r * 0.40)}.get(
         shape, (r, r * 0.62))
     return (f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" '
@@ -565,7 +625,9 @@ def to_svg(tree: Tree, night: bool = False) -> str:
                     f'stroke-width="{max(1.0, s.width * 0.26):.1f}" '
                     f'stroke-linecap="round" opacity="{opacity}"/>'
                 )
-    for leaf in tree.leaves:
+    for i, leaf in enumerate(tree.leaves):
+        if tree.variegated and i % 4 == 0:
+            leaf = replace(leaf, color="#f4f1e2")
         parts.append(_leaf_svg(tree.leaf_shape, leaf))
     parts.append(
         f'<text x="36" y="{HEIGHT - 62}" font-family="monospace" font-size="20" fill="#718078">'
@@ -673,9 +735,12 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(to_ascii(tree, cols=args.width, color=use_color))
 
+    traits = "".join([" · 金の鉢" if tree.gold_pot else "",
+                      " · 斑入り" if tree.variegated else ""])
     print(f"\n🌱 {tree.seed} · {tree.season} · {tree.style_label} ({tree.style}) · "
           f"{tree.leaf_shape_label} · {tree.pot_label}の鉢（{POT_PATTERNS[tree.pot_pattern]}）· "
-          f"{SCENES[tree.scene]} · {len(tree.segments)} branches · {len(tree.leaves)} leaves")
+          f"{SCENES[tree.scene]} · {'★' * tree.rarity_stars} {tree.rarity}{traits} · "
+          f"{len(tree.segments)} branches · {len(tree.leaves)} leaves")
 
     if args.svg:
         path = Path(args.svg)
