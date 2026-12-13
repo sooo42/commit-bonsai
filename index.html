@@ -238,6 +238,12 @@
     <h2>樹形図鑑</h2>
     <p class="sub" id="dex-sub">言葉を入れるたびに、見つけた樹形が記録されます。</p>
     <div class="dex" id="dex"></div>
+    <p class="sub">葉の形</p>
+    <div class="dex" id="dex-leaf"></div>
+    <p class="sub">鉢</p>
+    <div class="dex" id="dex-pot"></div>
+    <p class="sub">背景</p>
+    <div class="dex" id="dex-scene"></div>
     <h2>森ギャラリー</h2>
     <p class="sub">育てた木がここに並びます。タップするとその木に戻れます。</p>
     <div class="forest" id="forest"></div>
@@ -949,10 +955,25 @@ function loadCollection() {
 }
 function recordCollection(t) {
   var items = loadCollection();
+  var changed = false;
+  items.forEach(function (it) {
+    if (!it.potLabel) {  // older records: fill in pot/scene from the word
+      var grown = grow(it.seed, it.season);
+      it.style = grown.style; it.leafShape = grown.leafShape;
+      it.potLabel = grown.potLabel; it.potPattern = grown.potPattern;
+      it.scene = grown.scene; it.rarity = grown.rarity;
+      changed = true;
+    }
+  });
   var exists = items.some(function (it) { return it.seed === t.seed && it.season === t.season; });
   if (!exists) {
-    items.push({ seed: t.seed, season: t.season, style: t.style, leafShape: t.leafShape });
+    items.push({ seed: t.seed, season: t.season, style: t.style, leafShape: t.leafShape,
+                 potLabel: t.potLabel, potPattern: t.potPattern, scene: t.scene,
+                 rarity: t.rarity });
     if (items.length > 60) items = items.slice(items.length - 60);
+    changed = true;
+  }
+  if (changed) {
     try { localStorage.setItem(COLLECTION_KEY, JSON.stringify(items)); } catch (e) {}
   }
   renderCollection(items);
@@ -966,20 +987,38 @@ function miniSvg(item) {
   return svgString(slim, false);
 }
 function renderCollection(items) {
-  var foundStyles = {}, combos = {};
+  var foundStyles = {}, foundLeaves = {}, foundPots = {}, foundScenes = {}, combos = {};
   items.forEach(function (it) {
     foundStyles[it.style] = true;
-    combos[it.style + "/" + it.leafShape] = true;
+    foundLeaves[it.leafShape] = true;
+    if (it.potLabel) foundPots[it.potLabel] = true;
+    if (it.scene) foundScenes[it.scene] = true;
+    combos[it.style + "/" + it.leafShape + "/" + it.potLabel + "/" +
+           it.potPattern + "/" + it.scene] = true;
   });
-  var dex = document.getElementById("dex");
-  dex.innerHTML = ALL_STYLES.map(function (s) {
-    var found = foundStyles[s[0]];
-    return '<span class="' + (found ? "found" : "") + '">' +
-      (found ? s[1] : "？？？") + "</span>";
-  }).join("");
+  function chips(elId, entries, found) {
+    document.getElementById(elId).innerHTML = entries.map(function (e) {
+      var isFound = found[e[0]];
+      return '<span class="' + (isFound ? "found" : "") + '">' +
+        (isFound ? e[1] : "？？？") + "</span>";
+    }).join("");
+  }
+  chips("dex", ALL_STYLES.map(function (s) { return [s[0], s[1]]; }), foundStyles);
+  chips("dex-leaf", Object.keys(LEAF_SHAPE_LABELS).map(function (k) {
+    return [k, LEAF_SHAPE_LABELS[k]];
+  }), foundLeaves);
+  var potEntries = POT_COLORS.map(function (p) { return [p[0], p[0] + "の鉢"]; });
+  potEntries.push(["金", "金の鉢"]);
+  chips("dex-pot", potEntries, foundPots);
+  chips("dex-scene", SCENES_LIST.map(function (k) { return [k, SCENE_LABELS[k]]; }),
+        foundScenes);
   document.getElementById("dex-sub").textContent =
     "樹形 " + Object.keys(foundStyles).length + " / " + ALL_STYLES.length +
-    " 種 · 組み合わせ " + Object.keys(combos).length + " / 240 · 育てた木 " + items.length + " 本";
+    " 種 · 葉 " + Object.keys(foundLeaves).length + " / 12" +
+    " · 鉢 " + Object.keys(foundPots).length + " / 9" +
+    " · 背景 " + Object.keys(foundScenes).length + " / 4" +
+    " · 組み合わせ " + Object.keys(combos).length + " / 34,560" +
+    " · 育てた木 " + items.length + " 本";
   var forest = document.getElementById("forest");
   forest.innerHTML = "";
   items.slice(-12).reverse().forEach(function (item) {
@@ -988,6 +1027,7 @@ function renderCollection(items) {
     fig.querySelector("b").textContent = item.seed;
     var style = ALL_STYLES.filter(function (s) { return s[0] === item.style; })[0];
     fig.querySelector("figcaption").lastChild.textContent =
+      (item.rarity ? item.rarity + " · " : "") +
       (style ? style[1] : item.style) + " · " + LEAF_SHAPE_LABELS[item.leafShape] +
       " · " + SEASONS[item.season].label;
     fig.addEventListener("click", function () {
