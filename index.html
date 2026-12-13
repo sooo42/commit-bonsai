@@ -127,6 +127,10 @@
     border: 1.5px solid var(--line); color: var(--muted); background: var(--panel);
   }
   .dex span.found { color: var(--ink); border-color: var(--accent); font-weight: 700; }
+  #forest-filter { margin-bottom: 12px; }
+  #forest-filter button[aria-pressed="true"] {
+    background: var(--ink); color: var(--bg); font-weight: 700;
+  }
   .forest { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
   .forest figure {
     margin: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
@@ -246,7 +250,19 @@
     <div class="dex" id="dex-scene"></div>
     <h2>森ギャラリー</h2>
     <p class="sub">育てた木がここに並びます。タップするとその木に戻れます。</p>
+    <div class="chips" id="forest-filter" role="group" aria-label="レアリティで絞り込み">
+      <button type="button" data-rarity="all" aria-pressed="true">全部</button>
+      <button type="button" data-rarity="UR" aria-pressed="false">★★★★★ UR</button>
+      <button type="button" data-rarity="SSR" aria-pressed="false">★★★★ SSR</button>
+      <button type="button" data-rarity="SR" aria-pressed="false">★★★ SR</button>
+      <button type="button" data-rarity="R" aria-pressed="false">★★ R</button>
+      <button type="button" data-rarity="N" aria-pressed="false">★ N</button>
+    </div>
     <div class="forest" id="forest"></div>
+    <p class="sub" id="forest-empty" hidden>このレアリティの木はまだありません。</p>
+    <div class="actions">
+      <button type="button" id="forest-more" hidden>もっと見る</button>
+    </div>
   </section>
 
   <div class="cmd">
@@ -1019,9 +1035,26 @@ function renderCollection(items) {
     " · 背景 " + Object.keys(foundScenes).length + " / 4" +
     " · 組み合わせ " + Object.keys(combos).length + " / 34,560" +
     " · 育てた木 " + items.length + " 本";
+  lastCollection = items;
+  renderForest();
+}
+
+var lastCollection = [];
+var forestFilter = "all";
+var forestLimit = 8;
+function renderForest() {
+  var items = lastCollection.slice().reverse().filter(function (it) {
+    return forestFilter === "all" || it.rarity === forestFilter;
+  });
   var forest = document.getElementById("forest");
   forest.innerHTML = "";
-  items.slice(-12).reverse().forEach(function (item) {
+  document.getElementById("forest-empty").hidden = items.length > 0;
+  var moreBtn = document.getElementById("forest-more");
+  moreBtn.hidden = items.length <= forestLimit;
+  if (!moreBtn.hidden) {
+    moreBtn.textContent = "もっと見る（残り " + (items.length - forestLimit) + " 本）";
+  }
+  items.slice(0, forestLimit).forEach(function (item) {
     var fig = document.createElement("figure");
     fig.innerHTML = miniSvg(item) + "<figcaption><b></b><br></figcaption>";
     fig.querySelector("b").textContent = item.seed;
@@ -1042,6 +1075,20 @@ function renderCollection(items) {
     forest.appendChild(fig);
   });
 }
+document.querySelectorAll("#forest-filter button").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    forestFilter = btn.getAttribute("data-rarity");
+    forestLimit = 8;
+    document.querySelectorAll("#forest-filter button").forEach(function (b) {
+      b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+    });
+    renderForest();
+  });
+});
+document.getElementById("forest-more").addEventListener("click", function () {
+  forestLimit += 12;
+  renderForest();
+});
 
 /* ---- Controls ---- */
 document.getElementById("form").addEventListener("submit", function (e) {
