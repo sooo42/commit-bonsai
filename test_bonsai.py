@@ -52,6 +52,20 @@ class TestGrow(unittest.TestCase):
             tops.append(min(s.y1 for s in tree.segments))
         self.assertGreater(max(tops) - min(tops), 100)
 
+    def test_pot_and_scene_vary_by_word(self):
+        combos = {(bonsai.grow(w, "spring").pot_label,
+                   bonsai.grow(w, "spring").scene)
+                  for w in ("hello-world", "ramen", "sakura", "commit", "river")}
+        self.assertGreaterEqual(len(combos), 4)
+        # Same word, same pot in every season.
+        pots = {bonsai.grow("ramen", s).pot_label for s in bonsai.SEASONS}
+        self.assertEqual(len(pots), 1)
+
+    def test_night_svg_has_moon_and_stars(self):
+        svg = bonsai.to_svg(bonsai.grow("ramen", "spring"), night=True)
+        self.assertIn("#f2ead2", svg)  # moon
+        self.assertGreater(svg.count("#f5efdc"), 50)  # stars
+
     def test_unknown_season_rejected(self):
         with self.assertRaises(ValueError):
             bonsai.grow("x", "monsoon")

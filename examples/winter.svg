@@ -7,10 +7,20 @@
 </defs>
 <rect width="1000" height="700" fill="url(#sky)"/>
 <circle cx="840" cy="112" r="46" fill="#f4c46a" opacity="0.55"/>
+<polygon points="0,570 180,380 360,500 560,340 760,480 1000,400 1000,570" fill="#a8b8c4" opacity="0.45"/>
+<polygon points="0,570 240,450 470,530 700,420 1000,510 1000,570" fill="#8499a8" opacity="0.5"/>
 <ellipse cx="500" cy="628" rx="290" ry="36" fill="#eef2f4"/>
-<polygon points="354,552 646,552 608,611 392,611" fill="#4c5a66"/>
-<rect x="342" y="538" width="316" height="22" rx="4" fill="#394650"/>
+<polygon points="354,552 646,552 608,611 392,611" fill="#c2a878"/>
+<rect x="342" y="538" width="316" height="22" rx="4" fill="#9c855a"/>
 <ellipse cx="500" cy="540" rx="146" ry="11" fill="#4a3828"/>
+<ellipse cx="543" cy="546" rx="14" ry="3" fill="#5d7d4a" opacity="0.85"/>
+<ellipse cx="561" cy="545" rx="24" ry="5" fill="#5d7d4a" opacity="0.85"/>
+<ellipse cx="456" cy="544" rx="24" ry="5" fill="#5d7d4a" opacity="0.85"/>
+<ellipse cx="406" cy="540" rx="18" ry="10" fill="#8d9299"/>
+<ellipse cx="475" cy="542" rx="19" ry="10" fill="#8d9299"/>
+<ellipse cx="443" cy="539" rx="9" ry="5" fill="#8d9299"/>
+<ellipse cx="445" cy="543" rx="18" ry="10" fill="#8d9299"/>
+<ellipse cx="510" cy="542" rx="10" ry="6" fill="#8d9299"/>
 <line x1="492.2" y1="552.0" x2="514.1" y2="523.8" stroke="#4a3428" stroke-width="23.5" stroke-linecap="round"/>
 <line x1="514.1" y1="523.8" x2="537.8" y2="497.1" stroke="#4a3428" stroke-width="19.8" stroke-linecap="round"/>
 <line x1="537.8" y1="497.1" x2="563.7" y2="472.6" stroke="#4a3428" stroke-width="16.2" stroke-linecap="round"/>

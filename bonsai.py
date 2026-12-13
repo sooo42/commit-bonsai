@@ -65,6 +65,20 @@ SEASONS = {
     },
 }
 
+# The word also picks the pot and the backdrop.
+POT_COLORS = [
+    ("素焼き", "#a15c3f", "#7d4630"),
+    ("藍", "#33526e", "#243c52"),
+    ("青磁", "#7fa08e", "#5d7d6c"),
+    ("黒陶", "#3a3a3c", "#262628"),
+    ("白磁", "#e8e2d4", "#c9c0aa"),
+    ("苔緑", "#5d6f4a", "#445236"),
+    ("梅紫", "#6e4a5e", "#523644"),
+    ("砂色", "#c2a878", "#9c855a"),
+]
+POT_PATTERNS = {"plain": "無地", "band": "帯", "dots": "水玉", "wave": "波"}
+SCENES = {"mountains": "山並み", "mist": "霧", "circle": "円相", "hills": "丘"}
+
 WIDTH, HEIGHT = 1000, 700
 RESET = "\033[0m"
 BARK = "\033[33m"
@@ -99,6 +113,13 @@ class Tree:
     leaf_shape_label: str
     pot_half_width: float
     pot_height: float
+    pot_label: str
+    pot_color: str
+    pot_dark: str
+    pot_pattern: str
+    scene: str
+    stones: tuple[tuple[float, float, float], ...]
+    moss: tuple[tuple[float, float, float], ...]
     segments: tuple[Segment, ...]
     leaves: tuple[Leaf, ...]
 
@@ -286,9 +307,28 @@ def grow(seed: str, season: str = "spring") -> Tree:
             for leaf in leaves
         ]
 
+    # Pot and backdrop, drawn after growth so the tree itself never changes.
+    pot_label, pot_color, pot_dark = rand.choice(POT_COLORS)
+    pot_pattern = rand.choice(list(POT_PATTERNS))
+    scene = rand.choice(list(SCENES))
+    stones = tuple(
+        (WIDTH / 2 + (rand.random() - 0.5) * pot_half_width * 1.6,
+         HEIGHT - 162 + rand.random() * 7,
+         6 + rand.random() * 13)
+        for _ in range(3 + int(rand.random() * 4))
+    )
+    moss = tuple(
+        (WIDTH / 2 + (rand.random() - 0.5) * pot_half_width * 1.5,
+         HEIGHT - 160 + rand.random() * 6,
+         14 + rand.random() * 22)
+        for _ in range(2 + int(rand.random() * 3))
+    )
+
     return Tree(seed=seed, season=season, style=style_name, style_label=style_label,
                 leaf_shape=leaf_shape, leaf_shape_label=LEAF_SHAPES[leaf_shape][0],
                 pot_half_width=pot_half_width, pot_height=pot_height,
+                pot_label=pot_label, pot_color=pot_color, pot_dark=pot_dark,
+                pot_pattern=pot_pattern, scene=scene, stones=stones, moss=moss,
                 segments=tuple(segments), leaves=tuple(leaves))
 
 
@@ -322,30 +362,117 @@ def _leaf_svg(shape: str, leaf: Leaf) -> str:
 
 
 
-def to_svg(tree: Tree) -> str:
+def _scene_svg(tree: Tree, night: bool) -> list[str]:
+    horizon = HEIGHT - 130
+    if tree.scene == "mountains":
+        far = "#5a6b7d" if night else "#a8b8c4"
+        near = "#41505f" if night else "#8499a8"
+        return [
+            f'<polygon points="0,{horizon} 180,{horizon-190} 360,{horizon-70} '
+            f'560,{horizon-230} 760,{horizon-90} 1000,{horizon-170} 1000,{horizon}" '
+            f'fill="{far}" opacity="0.45"/>',
+            f'<polygon points="0,{horizon} 240,{horizon-120} 470,{horizon-40} '
+            f'700,{horizon-150} 1000,{horizon-60} 1000,{horizon}" fill="{near}" opacity="0.5"/>',
+        ]
+    if tree.scene == "mist":
+        color = "#cdd8e4" if night else "#ffffff"
+        return [
+            f'<rect x="-40" y="{y}" width="{WIDTH + 80}" height="{h}" rx="{h // 2}" '
+            f'fill="{color}" opacity="{op}"/>'
+            for y, h, op in ((210, 34, 0.35), (330, 44, 0.45), (460, 38, 0.5))
+        ]
+    if tree.scene == "circle":
+        color = "#e8e0c8" if night else "#c9a86a"
+        return [
+            f'<circle cx="{WIDTH // 2}" cy="300" r="215" fill="none" stroke="{color}" '
+            f'stroke-width="16" opacity="0.4" stroke-linecap="round" '
+            f'stroke-dasharray="1250 110" transform="rotate(-38 {WIDTH // 2} 300)"/>'
+        ]
+    # hills
+    color = "#3d4c42" if night else "#b9c8a8"
+    return [
+        f'<ellipse cx="90" cy="{horizon + 26}" rx="330" ry="105" fill="{color}" opacity="0.65"/>',
+        f'<ellipse cx="920" cy="{horizon + 30}" rx="360" ry="118" fill="{color}" opacity="0.55"/>',
+    ]
+
+
+def _pot_pattern_svg(tree: Tree) -> list[str]:
+    hw, ph = tree.pot_half_width, tree.pot_height
+    top, cx = HEIGHT - 148, WIDTH / 2
+    if tree.pot_pattern == "band":
+        y = top + ph * 0.42
+        half = hw * (1 - 0.26 * 0.42)
+        return [f'<rect x="{cx - half:.0f}" y="{y:.0f}" width="{half * 2:.0f}" '
+                f'height="{max(7, ph * 0.16):.0f}" fill="{tree.pot_dark}" opacity="0.85"/>']
+    if tree.pot_pattern == "dots":
+        y = top + ph * 0.52
+        return [
+            f'<circle cx="{cx + dx * hw * 0.62:.0f}" cy="{y:.0f}" r="6.5" '
+            f'fill="{tree.pot_dark}" opacity="0.8"/>'
+            for dx in (-1, -0.5, 0, 0.5, 1)
+        ]
+    if tree.pot_pattern == "wave":
+        y = top + ph * 0.55
+        points = " ".join(
+            f"{cx - hw * 0.72 + i * hw * 1.44 / 24:.0f},"
+            f"{y + math.sin(i / 24 * math.pi * 4) * 7:.0f}"
+            for i in range(25)
+        )
+        return [f'<polyline points="{points}" fill="none" stroke="{tree.pot_dark}" '
+                f'stroke-width="5" opacity="0.8" stroke-linecap="round"/>']
+    return []
+
+
+def to_svg(tree: Tree, night: bool = False) -> str:
     """Render *tree* as a standalone SVG document."""
     p = SEASONS[tree.season]
+    sky = ("#141c2e", "#26334d") if night else p["sky"]
+    ground = "#2c3644" if night else p["ground"]
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" '
         f'viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-label="Bonsai grown from {tree.seed}">',
         "<defs>",
         '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">',
-        f'<stop offset="0" stop-color="{p["sky"][0]}"/>',
-        f'<stop offset="1" stop-color="{p["sky"][1]}"/>',
+        f'<stop offset="0" stop-color="{sky[0]}"/>',
+        f'<stop offset="1" stop-color="{sky[1]}"/>',
         "</linearGradient>",
         "</defs>",
         f'<rect width="{WIDTH}" height="{HEIGHT}" fill="url(#sky)"/>',
-        f'<circle cx="{WIDTH - 160}" cy="112" r="46" fill="#f4c46a" opacity="0.55"/>',
-        f'<ellipse cx="{WIDTH // 2}" cy="{HEIGHT - 72}" rx="290" ry="36" fill="{p["ground"]}"/>',
-        # Pot (shape varies with the word too)
+    ]
+    if night:
+        star_rand = random.Random(
+            int.from_bytes(hashlib.sha256(f"night:{tree.seed}".encode()).digest(), "big"))
+        for _ in range(90):
+            parts.append(
+                f'<circle cx="{star_rand.random() * WIDTH:.0f}" '
+                f'cy="{star_rand.random() * 430:.0f}" r="{0.8 + star_rand.random() * 1.7:.1f}" '
+                f'fill="#f5efdc" opacity="{0.35 + star_rand.random() * 0.6:.2f}"/>')
+        parts.append(f'<circle cx="{WIDTH - 160}" cy="112" r="42" fill="#f2ead2"/>')
+        parts.append(f'<circle cx="{WIDTH - 182}" cy="98" r="36" fill="{sky[0]}" opacity="0.92"/>')
+    else:
+        parts.append(f'<circle cx="{WIDTH - 160}" cy="112" r="46" fill="#f4c46a" opacity="0.55"/>')
+    parts += _scene_svg(tree, night)
+    parts += [
+        f'<ellipse cx="{WIDTH // 2}" cy="{HEIGHT - 72}" rx="290" ry="36" fill="{ground}"/>',
+        # Pot (colour, pattern and shape all vary with the word)
         f'<polygon points="{WIDTH/2-tree.pot_half_width:.0f},{HEIGHT-148} '
         f'{WIDTH/2+tree.pot_half_width:.0f},{HEIGHT-148} '
         f'{WIDTH/2+tree.pot_half_width*0.74:.0f},{HEIGHT-148+tree.pot_height:.0f} '
-        f'{WIDTH/2-tree.pot_half_width*0.74:.0f},{HEIGHT-148+tree.pot_height:.0f}" fill="{p["pot"]}"/>',
+        f'{WIDTH/2-tree.pot_half_width*0.74:.0f},{HEIGHT-148+tree.pot_height:.0f}" '
+        f'fill="{tree.pot_color}"/>',
+    ]
+    parts += _pot_pattern_svg(tree)
+    parts += [
         f'<rect x="{WIDTH/2-tree.pot_half_width-12:.0f}" y="{HEIGHT-162}" '
-        f'width="{(tree.pot_half_width+12)*2:.0f}" height="22" rx="4" fill="{p["pot_dark"]}"/>',
+        f'width="{(tree.pot_half_width+12)*2:.0f}" height="22" rx="4" fill="{tree.pot_dark}"/>',
         f'<ellipse cx="{WIDTH//2}" cy="{HEIGHT-160}" rx="{tree.pot_half_width:.0f}" ry="11" fill="#4a3828"/>',
     ]
+    for x, y, r in tree.moss:
+        parts.append(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r:.0f}" ry="{r * 0.22:.0f}" '
+                     f'fill="#5d7d4a" opacity="0.85"/>')
+    for x, y, r in tree.stones:
+        parts.append(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r:.0f}" ry="{r * 0.55:.0f}" '
+                     f'fill="#8d9299"/>')
     for s in tree.segments:
         color = "#4a3428" if s.depth > 5 else "#5d4232"
         parts.append(
@@ -443,6 +570,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--season", choices=sorted(SEASONS), default="spring",
                         help="spring, summer, autumn or winter (default: spring)")
     parser.add_argument("--svg", metavar="PATH", help="also write an SVG image to PATH")
+    parser.add_argument("--night", action="store_true", help="night sky with moon and stars (SVG)")
     parser.add_argument("--animate", action="store_true", help="watch it grow in the terminal")
     parser.add_argument("--no-color", action="store_true", help="plain output, no ANSI colors")
     parser.add_argument("--width", type=int, default=79, help="terminal art width (default: 79)")
@@ -460,12 +588,13 @@ def main(argv: list[str] | None = None) -> int:
         print(to_ascii(tree, cols=args.width, color=use_color))
 
     print(f"\n🌱 {tree.seed} · {tree.season} · {tree.style_label} ({tree.style}) · "
-          f"{tree.leaf_shape_label} · {len(tree.segments)} branches · {len(tree.leaves)} leaves")
+          f"{tree.leaf_shape_label} · {tree.pot_label}の鉢（{POT_PATTERNS[tree.pot_pattern]}）· "
+          f"{SCENES[tree.scene]} · {len(tree.segments)} branches · {len(tree.leaves)} leaves")
 
     if args.svg:
         path = Path(args.svg)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(to_svg(tree), encoding="utf-8")
+        path.write_text(to_svg(tree, night=args.night), encoding="utf-8")
         print(f"🖼  wrote {path}")
     return 0
 

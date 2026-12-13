@@ -203,6 +203,10 @@
       <button type="button" data-season="autumn" aria-pressed="false">🍁 秋</button>
       <button type="button" data-season="winter" aria-pressed="false">❄️ 冬</button>
     </div>
+    <div class="seasons">
+      <button type="button" id="night" aria-pressed="false">🌙 夜にする</button>
+      <button type="button" id="today">📅 今日の木</button>
+    </div>
     <div class="chips">
       <span class="label">ためす：</span>
       <button type="button" data-word="sakura">sakura</button>
@@ -397,6 +401,16 @@ var STYLES = [
 ];
 var LEAF_SHAPE_LABELS = { ellipse: "楕円葉", round: "丸葉", needle: "針葉",
                           willow: "柳葉", star: "星葉", pad: "平葉" };
+var POT_COLORS = [
+  ["素焼き", "#a15c3f", "#7d4630"], ["藍", "#33526e", "#243c52"],
+  ["青磁", "#7fa08e", "#5d7d6c"], ["黒陶", "#3a3a3c", "#262628"],
+  ["白磁", "#e8e2d4", "#c9c0aa"], ["苔緑", "#5d6f4a", "#445236"],
+  ["梅紫", "#6e4a5e", "#523644"], ["砂色", "#c2a878", "#9c855a"]
+];
+var POT_PATTERNS = ["plain", "band", "dots", "wave"];
+var POT_PATTERN_LABELS = { plain: "無地", band: "帯", dots: "水玉", wave: "波" };
+var SCENES_LIST = ["mountains", "mist", "circle", "hills"];
+var SCENE_LABELS = { mountains: "山並み", mist: "霧", circle: "円相", hills: "丘" };
 function grow(seed, season) {
   seed = (seed || "").trim() || "hello-world";
   var palette = SEASONS[season];
@@ -503,9 +517,27 @@ function grow(seed, season) {
     });
   }
 
+  var pot = rand.choice(POT_COLORS);
+  var potPattern = rand.choice(POT_PATTERNS);
+  var scene = rand.choice(SCENES_LIST);
+  var stoneCount = 3 + Math.floor(rand.random() * 4);
+  var stones = [];
+  for (var si = 0; si < stoneCount; si++) {
+    stones.push([W / 2 + (rand.random() - 0.5) * potHalfWidth * 1.6,
+                 H - 162 + rand.random() * 7, 6 + rand.random() * 13]);
+  }
+  var mossCount = 2 + Math.floor(rand.random() * 3);
+  var moss = [];
+  for (var mi = 0; mi < mossCount; mi++) {
+    moss.push([W / 2 + (rand.random() - 0.5) * potHalfWidth * 1.5,
+               H - 160 + rand.random() * 6, 14 + rand.random() * 22]);
+  }
+
   return { seed: seed, season: season, style: style[0], styleLabel: style[1],
            leafShape: leafShape, leafShapeLabel: LEAF_SHAPE_LABELS[leafShape],
            potHalfWidth: potHalfWidth, potHeight: potHeight,
+           potLabel: pot[0], potColor: pot[1], potDark: pot[2],
+           potPattern: potPattern, scene: scene, stones: stones, moss: moss,
            segments: segments, leaves: leaves };
 }
 
@@ -513,24 +545,100 @@ function grow(seed, season) {
 function esc(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-function svgString(tree, forExport) {
+function sceneSvg(tree, night) {
+  var horizon = H - 130;
+  if (tree.scene === "mountains") {
+    return ['<polygon points="0,' + horizon + ' 180,' + (horizon-190) + ' 360,' + (horizon-70) +
+      ' 560,' + (horizon-230) + ' 760,' + (horizon-90) + ' 1000,' + (horizon-170) +
+      ' 1000,' + horizon + '" fill="' + (night ? "#5a6b7d" : "#a8b8c4") + '" opacity="0.45"/>',
+      '<polygon points="0,' + horizon + ' 240,' + (horizon-120) + ' 470,' + (horizon-40) +
+      ' 700,' + (horizon-150) + ' 1000,' + (horizon-60) + ' 1000,' + horizon +
+      '" fill="' + (night ? "#41505f" : "#8499a8") + '" opacity="0.5"/>'];
+  }
+  if (tree.scene === "mist") {
+    var color = night ? "#cdd8e4" : "#ffffff";
+    return [[210, 34, 0.35], [330, 44, 0.45], [460, 38, 0.5]].map(function (b) {
+      return '<rect x="-40" y="' + b[0] + '" width="' + (W + 80) + '" height="' + b[1] +
+        '" rx="' + (b[1] / 2) + '" fill="' + color + '" opacity="' + b[2] + '"/>';
+    });
+  }
+  if (tree.scene === "circle") {
+    return ['<circle cx="' + (W / 2) + '" cy="300" r="215" fill="none" stroke="' +
+      (night ? "#e8e0c8" : "#c9a86a") + '" stroke-width="16" opacity="0.4" ' +
+      'stroke-linecap="round" stroke-dasharray="1250 110" transform="rotate(-38 ' +
+      (W / 2) + ' 300)"/>'];
+  }
+  var hill = night ? "#3d4c42" : "#b9c8a8";
+  return ['<ellipse cx="90" cy="' + (horizon + 26) + '" rx="330" ry="105" fill="' + hill + '" opacity="0.65"/>',
+          '<ellipse cx="920" cy="' + (horizon + 30) + '" rx="360" ry="118" fill="' + hill + '" opacity="0.55"/>'];
+}
+function potPatternSvg(tree) {
+  var hw = tree.potHalfWidth, ph = tree.potHeight, top = H - 148, cx = W / 2;
+  if (tree.potPattern === "band") {
+    var half = hw * (1 - 0.26 * 0.42);
+    return ['<rect x="' + (cx - half).toFixed(0) + '" y="' + (top + ph * 0.42).toFixed(0) +
+      '" width="' + (half * 2).toFixed(0) + '" height="' + Math.max(7, ph * 0.16).toFixed(0) +
+      '" fill="' + tree.potDark + '" opacity="0.85"/>'];
+  }
+  if (tree.potPattern === "dots") {
+    return [-1, -0.5, 0, 0.5, 1].map(function (dx) {
+      return '<circle cx="' + (cx + dx * hw * 0.62).toFixed(0) + '" cy="' +
+        (top + ph * 0.52).toFixed(0) + '" r="6.5" fill="' + tree.potDark + '" opacity="0.8"/>';
+    });
+  }
+  if (tree.potPattern === "wave") {
+    var pts = [];
+    for (var i = 0; i <= 24; i++) {
+      pts.push((cx - hw * 0.72 + i * hw * 1.44 / 24).toFixed(0) + "," +
+        (top + ph * 0.55 + Math.sin(i / 24 * Math.PI * 4) * 7).toFixed(0));
+    }
+    return ['<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + tree.potDark +
+      '" stroke-width="5" opacity="0.8" stroke-linecap="round"/>'];
+  }
+  return [];
+}
+function svgString(tree, forExport, night) {
   var p = SEASONS[tree.season];
+  var sky = night ? ["#141c2e", "#26334d"] : p.sky;
+  var ground = night ? "#2c3644" : p.ground;
   var parts = [];
   parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
     '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Bonsai grown from ' + esc(tree.seed) + '">');
   parts.push('<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0" stop-color="' + p.sky[0] + '"/>' +
-    '<stop offset="1" stop-color="' + p.sky[1] + '"/></linearGradient></defs>');
+    '<stop offset="0" stop-color="' + sky[0] + '"/>' +
+    '<stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs>');
   parts.push('<rect width="' + W + '" height="' + H + '" fill="url(#sky)"/>');
-  parts.push('<circle cx="' + (W - 160) + '" cy="112" r="46" fill="#f4c46a" opacity="0.55"/>');
-  parts.push('<ellipse cx="' + (W / 2) + '" cy="' + (H - 72) + '" rx="290" ry="36" fill="' + p.ground + '"/>');
+  if (night) {
+    var starRand = new PythonRandom(sha256Bytes("night:" + tree.seed));
+    for (var si = 0; si < 90; si++) {
+      parts.push('<circle cx="' + (starRand.random() * W).toFixed(0) +
+        '" cy="' + (starRand.random() * 430).toFixed(0) +
+        '" r="' + (0.8 + starRand.random() * 1.7).toFixed(1) +
+        '" fill="#f5efdc" opacity="' + (0.35 + starRand.random() * 0.6).toFixed(2) + '"/>');
+    }
+    parts.push('<circle cx="' + (W - 160) + '" cy="112" r="42" fill="#f2ead2"/>');
+    parts.push('<circle cx="' + (W - 182) + '" cy="98" r="36" fill="' + sky[0] + '" opacity="0.92"/>');
+  } else {
+    parts.push('<circle cx="' + (W - 160) + '" cy="112" r="46" fill="#f4c46a" opacity="0.55"/>');
+  }
+  parts = parts.concat(sceneSvg(tree, night));
+  parts.push('<ellipse cx="' + (W / 2) + '" cy="' + (H - 72) + '" rx="290" ry="36" fill="' + ground + '"/>');
   var hw = tree.potHalfWidth, ph = tree.potHeight;
   parts.push('<polygon points="' + (W/2-hw).toFixed(0) + ',' + (H-148) + ' ' + (W/2+hw).toFixed(0) + ',' + (H-148) + ' ' +
     (W/2+hw*0.74).toFixed(0) + ',' + (H-148+ph).toFixed(0) + ' ' +
-    (W/2-hw*0.74).toFixed(0) + ',' + (H-148+ph).toFixed(0) + '" fill="' + p.pot + '"/>');
+    (W/2-hw*0.74).toFixed(0) + ',' + (H-148+ph).toFixed(0) + '" fill="' + tree.potColor + '"/>');
+  parts = parts.concat(potPatternSvg(tree));
   parts.push('<rect x="' + (W/2-hw-12).toFixed(0) + '" y="' + (H-162) + '" width="' +
-    ((hw+12)*2).toFixed(0) + '" height="22" rx="4" fill="' + p.potDark + '"/>');
+    ((hw+12)*2).toFixed(0) + '" height="22" rx="4" fill="' + tree.potDark + '"/>');
   parts.push('<ellipse cx="' + (W/2) + '" cy="' + (H-160) + '" rx="' + hw.toFixed(0) + '" ry="11" fill="#4a3828"/>');
+  (tree.moss || []).forEach(function (m) {
+    parts.push('<ellipse cx="' + m[0].toFixed(0) + '" cy="' + m[1].toFixed(0) + '" rx="' +
+      m[2].toFixed(0) + '" ry="' + (m[2] * 0.22).toFixed(0) + '" fill="#5d7d4a" opacity="0.85"/>');
+  });
+  (tree.stones || []).forEach(function (s) {
+    parts.push('<ellipse cx="' + s[0].toFixed(0) + '" cy="' + s[1].toFixed(0) + '" rx="' +
+      s[2].toFixed(0) + '" ry="' + (s[2] * 0.55).toFixed(0) + '" fill="#8d9299"/>');
+  });
   tree.segments.forEach(function (s, i) {
     var color = s.depth > 5 ? "#4a3428" : "#5d4232";
     var len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
@@ -587,6 +695,7 @@ function svgString(tree, forExport) {
 var stage = document.getElementById("stage");
 var seedInput = document.getElementById("seed");
 var season = "spring";
+var night = (function () { var h = new Date().getHours(); return h >= 18 || h < 6; })();
 var tree = null;
 var animId = null;
 var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -597,12 +706,18 @@ function shellQuote(s) {
 
 function render(animate) {
   tree = grow(seedInput.value, season);
-  stage.innerHTML = svgString(tree, false);
+  stage.innerHTML = svgString(tree, false, night);
   addParticles();
+  var nightBtn = document.getElementById("night");
+  if (nightBtn) {
+    nightBtn.textContent = night ? "☀️ 昼にする" : "🌙 夜にする";
+    nightBtn.setAttribute("aria-pressed", night ? "true" : "false");
+  }
   try {
     var url = new URL(location.href);
     url.searchParams.set("seed", tree.seed);
     url.searchParams.set("season", season);
+    url.searchParams.set("night", night ? "1" : "0");
     history.replaceState(null, "", url);
   } catch (e) {}
   recordCollection(tree);
@@ -610,9 +725,12 @@ function render(animate) {
   document.getElementById("meta-season").textContent = SEASONS[season].label + "（" + season + "）";
   document.getElementById("meta-stats").textContent =
     tree.styleLabel + "（" + tree.style + "）· " + tree.leafShapeLabel + " · " +
+    tree.potLabel + "の鉢（" + POT_PATTERN_LABELS[tree.potPattern] + "）· " +
+    SCENE_LABELS[tree.scene] + " · " +
     tree.segments.length + " 本の枝 · " + tree.leaves.length + " 枚の葉";
   document.getElementById("cli").textContent =
-    "python3 bonsai.py " + shellQuote(tree.seed) + " --season " + season;
+    "python3 bonsai.py " + shellQuote(tree.seed) + " --season " + season +
+    (night ? " --night" : "");
   if (animate && !reduced) animateGrowth();
 }
 
@@ -735,7 +853,7 @@ function renderCollection(items) {
     fig.addEventListener("click", function () {
       seedInput.value = item.seed;
       season = item.season;
-      document.querySelectorAll(".seasons button").forEach(function (b) {
+      document.querySelectorAll("[data-season]").forEach(function (b) {
         b.setAttribute("aria-pressed", b.getAttribute("data-season") === season ? "true" : "false");
       });
       render(true);
@@ -755,10 +873,10 @@ seedInput.addEventListener("input", function () {
   clearTimeout(debounce);
   debounce = setTimeout(function () { render(false); }, 350);
 });
-document.querySelectorAll(".seasons button").forEach(function (btn) {
+document.querySelectorAll("[data-season]").forEach(function (btn) {
   btn.addEventListener("click", function () {
     season = btn.getAttribute("data-season");
-    document.querySelectorAll(".seasons button").forEach(function (b) {
+    document.querySelectorAll("[data-season]").forEach(function (b) {
       b.setAttribute("aria-pressed", b === btn ? "true" : "false");
     });
     render(true);
@@ -793,10 +911,10 @@ function fileStem() {
   return "bonsai-" + tree.seed.replace(/[^\p{L}\p{N}_-]+/gu, "-") + "-" + season;
 }
 document.getElementById("dl-svg").addEventListener("click", function () {
-  download(fileStem() + ".svg", new Blob([svgString(tree, true)], { type: "image/svg+xml" }));
+  download(fileStem() + ".svg", new Blob([svgString(tree, true, night)], { type: "image/svg+xml" }));
 });
 document.getElementById("dl-png").addEventListener("click", function () {
-  var url = URL.createObjectURL(new Blob([svgString(tree, true)], { type: "image/svg+xml" }));
+  var url = URL.createObjectURL(new Blob([svgString(tree, true, night)], { type: "image/svg+xml" }));
   var img = new Image();
   img.onload = function () {
     var canvas = document.createElement("canvas");
@@ -840,17 +958,46 @@ document.getElementById("share").addEventListener("click", function () {
 });
 stage.addEventListener("click", function () { addParticles(); addParticles(); });
 
-/* Restore seed/season from a shared link (?seed=...&season=...) */
+document.getElementById("night").addEventListener("click", function () {
+  night = !night;
+  render(false);
+});
+function todaysTree() {
+  var now = new Date();
+  var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+  seedInput.value = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  var month = now.getMonth() + 1;
+  season = month >= 3 && month <= 5 ? "spring"
+         : month >= 6 && month <= 8 ? "summer"
+         : month >= 9 && month <= 11 ? "autumn" : "winter";
+  document.querySelectorAll("[data-season]").forEach(function (b) {
+    b.setAttribute("aria-pressed",
+      b.getAttribute("data-season") === season ? "true" : "false");
+  });
+}
+document.getElementById("today").addEventListener("click", function () {
+  todaysTree();
+  render(true);
+});
+
+/* Restore seed/season from a shared link (?seed=...&season=...).
+   Without a seed, show today's tree: the date is the word. */
 (function initFromUrl() {
   try {
     var params = new URLSearchParams(location.search);
-    if (params.get("seed")) seedInput.value = params.get("seed");
-    if (SEASONS[params.get("season")]) {
-      season = params.get("season");
-      document.querySelectorAll(".seasons button").forEach(function (b) {
-        b.setAttribute("aria-pressed",
-          b.getAttribute("data-season") === season ? "true" : "false");
-      });
+    if (params.get("night") === "1") night = true;
+    if (params.get("night") === "0") night = false;
+    if (params.get("seed")) {
+      seedInput.value = params.get("seed");
+      if (SEASONS[params.get("season")]) {
+        season = params.get("season");
+        document.querySelectorAll("[data-season]").forEach(function (b) {
+          b.setAttribute("aria-pressed",
+            b.getAttribute("data-season") === season ? "true" : "false");
+        });
+      }
+    } else {
+      todaysTree();
     }
   } catch (e) {}
 })();
