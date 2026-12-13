@@ -334,27 +334,61 @@ function PythonRandom(digest) {
   };
 }
 
-/* ---- Growth (mirrors bonsai.py grow()) ---- */
+/* ---- Growth (mirrors bonsai.py grow()) ----
+   The word picks a tree archetype, so different words differ at a
+   glance. The word alone decides the shape; the season only changes
+   the leaves. */
+var STYLES = [
+  ["upright", "直幹", [0.02,0.14], [150,190], [22,30], [0.55,0.80], [0.70,0.78], [0.25,0.45], [0.0,0.03], [0.90,1.15], [0.90,1.10], 0.10, 6],
+  ["windswept", "吹き流し", [0.35,0.60], [120,160], [20,28], [0.50,0.75], [0.68,0.76], [0.40,0.70], [0.08,0.16], [0.80,1.05], [0.80,1.05], 0.12, 6],
+  ["round", "丸樹冠", [0.0,0.10], [80,115], [24,34], [0.95,1.30], [0.72,0.82], [0.20,0.40], [0.0,0.02], [1.15,1.50], [1.10,1.40], 0.25, 6],
+  ["tall", "高木", [0.0,0.08], [175,205], [15,21], [0.32,0.50], [0.64,0.70], [0.15,0.30], [0.0,0.02], [0.65,0.90], [0.65,0.90], 0.05, 6],
+  ["cascade", "懸崖", [0.75,1.05], [110,145], [20,28], [0.45,0.70], [0.70,0.78], [0.35,0.60], [0.10,0.20], [0.85,1.10], [0.90,1.15], 0.10, 6],
+  ["broom", "箒立ち", [0.0,0.06], [70,100], [18,26], [0.70,1.00], [0.68,0.76], [0.10,0.25], [0.0,0.01], [0.80,1.00], [1.00,1.30], 0.45, 5]
+];
 function grow(seed, season) {
   seed = (seed || "").trim() || "hello-world";
   var palette = SEASONS[season];
-  var rand = new PythonRandom(sha256Bytes(season + ":" + seed));
-  var segments = [], leaves = [];
+  var rand = new PythonRandom(sha256Bytes(seed));
+  var leafRand = new PythonRandom(sha256Bytes(season + ":" + seed));
 
+  var style = STYLES[Math.floor(rand.random() * STYLES.length)];
+  var direction = rand.random() < 0.5 ? -1 : 1;
+  function pick(range) { return range[0] + rand.random() * (range[1] - range[0]); }
+  var lean = pick(style[2]) * direction;
+  var trunkLength = pick(style[3]);
+  var trunkWidth = pick(style[4]);
+  var spreadBase = pick(style[5]);
+  var decay = pick(style[6]);
+  var bendMag = pick(style[7]);
+  var drift = pick(style[8]) * direction;
+  var leafScale = pick(style[9]);
+  var density = pick(style[10]);
+  var threeChance = style[11], depth = style[12];
+  var potHalfWidth = 100 + rand.random() * 70;
+  var potHeight = 50 + rand.random() * 40;
+  var offsetU = rand.random();
+  var baseX;
+  if (style[0] === "cascade") baseX = W / 2 - direction * (60 + 40 * offsetU);
+  else if (style[0] === "windswept") baseX = W / 2 - direction * 40 * offsetU;
+  else baseX = W / 2 + (offsetU - 0.5) * 60;
+  var baseY = H - 148;
+
+  var segments = [], leaves = [];
   function addLeaves(x, y, count) {
     for (var i = 0; i < count; i++) {
-      if (rand.random() > palette.leafChance) continue;
+      if (leafRand.random() > palette.leafChance) continue;
       leaves.push({
-        x: x + (rand.random() - 0.5) * 42,
-        y: y + (rand.random() - 0.5) * 34,
-        r: 6 + rand.random() * 10,
-        rotation: rand.random() * 180,
-        color: rand.choice(palette.leaves)
+        x: x + (leafRand.random() - 0.5) * 42 * leafScale,
+        y: y + (leafRand.random() - 0.5) * 34 * leafScale,
+        r: (5 + leafRand.random() * 11) * leafScale,
+        rotation: leafRand.random() * 180,
+        color: leafRand.choice(palette.leaves)
       });
     }
   }
   function branch(x, y, angle, length, width, depth) {
-    var bend = (rand.random() - 0.5) * 0.35;
+    var bend = (rand.random() - 0.5) * bendMag;
     var steps = 4, cx = x, cy = y, a = angle;
     for (var i = 0; i < steps; i++) {
       a += bend / steps + (rand.random() - 0.5) * 0.08;
@@ -364,23 +398,50 @@ function grow(seed, season) {
       cx = nx; cy = ny;
     }
     if (depth <= 0 || width < 1.1) {
-      addLeaves(cx, cy, 3 + Math.floor(rand.random() * 4));
+      var count = Math.floor((3 + Math.floor(leafRand.random() * 4)) * density + 0.5);
+      addLeaves(cx, cy, Math.max(1, count));
       return;
     }
-    var children = rand.random() < 0.12 ? 3 : 2;
+    var children = rand.random() < threeChance ? 3 : 2;
     for (i = 0; i < children; i++) {
-      var spread = (i / (children - 1) - 0.5) * (0.55 + rand.random() * 0.35);
+      var spread = (i / (children - 1) - 0.5) * spreadBase * (0.7 + rand.random() * 0.6);
+      if (spread * direction > 0) spread *= 1.25;
       branch(cx, cy,
-        a + spread + (rand.random() - 0.5) * 0.18,
-        length * (0.68 + rand.random() * 0.14),
+        a + spread + drift + (rand.random() - 0.5) * 0.18,
+        length * (decay + (rand.random() - 0.5) * 0.12),
         width * 0.68, depth - 1);
     }
     if (depth <= 3 && rand.random() < 0.7) addLeaves(cx, cy, 1);
   }
-  branch(W / 2, H - 148,
-    -Math.PI / 2 + (rand.random() - 0.5) * 0.16,
-    138 + rand.random() * 28, 24, 6);
-  return { seed: seed, season: season, segments: segments, leaves: leaves };
+  branch(baseX, baseY, -Math.PI / 2 + lean, trunkLength, trunkWidth, depth);
+
+  var minX = Infinity, maxX = -Infinity, minY = Infinity;
+  segments.forEach(function (s) {
+    minX = Math.min(minX, s.x1, s.x2); maxX = Math.max(maxX, s.x1, s.x2);
+    minY = Math.min(minY, s.y1, s.y2);
+  });
+  leaves.forEach(function (leaf) {
+    minX = Math.min(minX, leaf.x); maxX = Math.max(maxX, leaf.x);
+    minY = Math.min(minY, leaf.y);
+  });
+  var scale = 1;
+  if (minY < 30) scale = Math.min(scale, (baseY - 30) / (baseY - minY));
+  if (minX < 40) scale = Math.min(scale, (baseX - 40) / (baseX - minX));
+  if (maxX > W - 40) scale = Math.min(scale, (W - 40 - baseX) / (maxX - baseX));
+  if (scale < 1) {
+    segments = segments.map(function (s) {
+      return { x1: baseX + (s.x1 - baseX) * scale, y1: baseY + (s.y1 - baseY) * scale,
+               x2: baseX + (s.x2 - baseX) * scale, y2: baseY + (s.y2 - baseY) * scale,
+               width: s.width * scale, depth: s.depth };
+    });
+    leaves = leaves.map(function (leaf) {
+      return { x: baseX + (leaf.x - baseX) * scale, y: baseY + (leaf.y - baseY) * scale,
+               r: leaf.r * scale, rotation: leaf.rotation, color: leaf.color };
+    });
+  }
+  return { seed: seed, season: season, style: style[0], styleLabel: style[1],
+           potHalfWidth: potHalfWidth, potHeight: potHeight,
+           segments: segments, leaves: leaves };
 }
 
 /* ---- SVG rendering (mirrors bonsai.py to_svg()) ---- */
@@ -398,10 +459,13 @@ function svgString(tree, forExport) {
   parts.push('<rect width="' + W + '" height="' + H + '" fill="url(#sky)"/>');
   parts.push('<circle cx="' + (W - 160) + '" cy="112" r="46" fill="#f4c46a" opacity="0.55"/>');
   parts.push('<ellipse cx="' + (W / 2) + '" cy="' + (H - 72) + '" rx="290" ry="36" fill="' + p.ground + '"/>');
-  parts.push('<polygon points="' + (W/2-132) + ',' + (H-148) + ' ' + (W/2+132) + ',' + (H-148) + ' ' +
-    (W/2+98) + ',' + (H-66) + ' ' + (W/2-98) + ',' + (H-66) + '" fill="' + p.pot + '"/>');
-  parts.push('<rect x="' + (W/2-144) + '" y="' + (H-162) + '" width="288" height="22" rx="4" fill="' + p.potDark + '"/>');
-  parts.push('<ellipse cx="' + (W/2) + '" cy="' + (H-160) + '" rx="132" ry="11" fill="#4a3828"/>');
+  var hw = tree.potHalfWidth, ph = tree.potHeight;
+  parts.push('<polygon points="' + (W/2-hw).toFixed(0) + ',' + (H-148) + ' ' + (W/2+hw).toFixed(0) + ',' + (H-148) + ' ' +
+    (W/2+hw*0.74).toFixed(0) + ',' + (H-148+ph).toFixed(0) + ' ' +
+    (W/2-hw*0.74).toFixed(0) + ',' + (H-148+ph).toFixed(0) + '" fill="' + p.pot + '"/>');
+  parts.push('<rect x="' + (W/2-hw-12).toFixed(0) + '" y="' + (H-162) + '" width="' +
+    ((hw+12)*2).toFixed(0) + '" height="22" rx="4" fill="' + p.potDark + '"/>');
+  parts.push('<ellipse cx="' + (W/2) + '" cy="' + (H-160) + '" rx="' + hw.toFixed(0) + '" ry="11" fill="#4a3828"/>');
   tree.segments.forEach(function (s, i) {
     var color = s.depth > 5 ? "#4a3428" : "#5d4232";
     var len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
@@ -446,6 +510,7 @@ function render(animate) {
   document.getElementById("meta-seed").textContent = "🌱 " + tree.seed;
   document.getElementById("meta-season").textContent = SEASONS[season].label + "（" + season + "）";
   document.getElementById("meta-stats").textContent =
+    tree.styleLabel + "（" + tree.style + "）· " +
     tree.segments.length + " 本の枝 · " + tree.leaves.length + " 枚の葉";
   document.getElementById("cli").textContent =
     "python3 bonsai.py " + shellQuote(tree.seed) + " --season " + season;

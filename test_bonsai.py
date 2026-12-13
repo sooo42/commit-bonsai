@@ -25,6 +25,26 @@ class TestGrow(unittest.TestCase):
         self.assertGreater(len(tree.segments), 100)
         self.assertGreater(len(tree.leaves), 0)
 
+    def test_shape_same_across_seasons(self):
+        spring = bonsai.grow("sakura", "spring")
+        winter = bonsai.grow("sakura", "winter")
+        self.assertEqual(spring.segments, winter.segments)
+        self.assertEqual(spring.style, winter.style)
+        self.assertNotEqual(spring.leaves, winter.leaves)
+
+    def test_words_pick_varied_styles(self):
+        words = ["hello-world", "sakura", "orbit", "midnight", "ramen",
+                 "willow", "comet", "harbor", "garden", "river"]
+        styles = {bonsai.grow(w).style for w in words}
+        self.assertGreaterEqual(len(styles), 4)
+
+    def test_canopy_heights_vary_at_a_glance(self):
+        tops = []
+        for word in ["hello-world", "sakura", "orbit", "midnight", "ramen"]:
+            tree = bonsai.grow(word)
+            tops.append(min(s.y1 for s in tree.segments))
+        self.assertGreater(max(tops) - min(tops), 100)
+
     def test_unknown_season_rejected(self):
         with self.assertRaises(ValueError):
             bonsai.grow("x", "monsoon")
