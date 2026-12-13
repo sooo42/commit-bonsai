@@ -463,6 +463,11 @@ function grow(seed, season) {
   var threeChance = style[11], depth = style[12];
   var droop = style[13], leafShapes = style[14];
   var leafShape = leafShapes[Math.floor(rand.random() * leafShapes.length)];
+  var leafRoll = new PythonRandom(sha256Bytes("leaf-v2:" + seed));
+  if (leafRoll.random() < 0.35) {
+    var allShapes = Object.keys(LEAF_SHAPE_LABELS);
+    leafShape = allShapes[Math.floor(leafRoll.random() * allShapes.length)];
+  }
   var potHalfWidth = 100 + rand.random() * 70;
   var potHeight = 50 + rand.random() * 40;
   var offsetU = rand.random();

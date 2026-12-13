@@ -268,6 +268,12 @@ def grow(seed: str, season: str = "spring") -> Tree:
     leaf_scale = pick(leaf_scale_r)
     density = pick(density_r)
     leaf_shape = leaf_shapes[int(rand.random() * len(leaf_shapes))]
+    # Sometimes the leaf shape breaks the style's usual list, so every
+    # style x leaf combination (20 x 12 = 240) is reachable.
+    leaf_roll = _rng(f"leaf-v2:{seed}")
+    if leaf_roll.random() < 0.35:
+        all_shapes = list(LEAF_SHAPES)
+        leaf_shape = all_shapes[int(leaf_roll.random() * len(all_shapes))]
     pot_half_width = 100 + rand.random() * 70
     pot_height = 50 + rand.random() * 40
     offset_u = rand.random()
