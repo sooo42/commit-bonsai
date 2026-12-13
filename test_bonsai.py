@@ -34,9 +34,16 @@ class TestGrow(unittest.TestCase):
 
     def test_words_pick_varied_styles(self):
         words = ["hello-world", "sakura", "orbit", "midnight", "ramen",
-                 "willow", "comet", "harbor", "garden", "river"]
+                 "willow", "comet", "harbor", "garden", "river",
+                 "moonlight", "ember", "storm", "cloud", "stone"]
         styles = {bonsai.grow(w).style for w in words}
-        self.assertGreaterEqual(len(styles), 4)
+        self.assertGreaterEqual(len(styles), 6)
+
+    def test_words_pick_varied_leaf_shapes(self):
+        words = ["hello-world", "sakura", "orbit", "midnight", "ramen",
+                 "willow", "comet", "harbor", "garden", "river"]
+        shapes = {bonsai.grow(w).leaf_shape for w in words}
+        self.assertGreaterEqual(len(shapes), 4)
 
     def test_canopy_heights_vary_at_a_glance(self):
         tops = []

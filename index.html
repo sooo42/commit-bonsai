@@ -339,13 +339,19 @@ function PythonRandom(digest) {
    glance. The word alone decides the shape; the season only changes
    the leaves. */
 var STYLES = [
-  ["upright", "直幹", [0.02,0.14], [150,190], [22,30], [0.55,0.80], [0.70,0.78], [0.25,0.45], [0.0,0.03], [0.90,1.15], [0.90,1.10], 0.10, 6],
-  ["windswept", "吹き流し", [0.35,0.60], [120,160], [20,28], [0.50,0.75], [0.68,0.76], [0.40,0.70], [0.08,0.16], [0.80,1.05], [0.80,1.05], 0.12, 6],
-  ["round", "丸樹冠", [0.0,0.10], [80,115], [24,34], [0.95,1.30], [0.72,0.82], [0.20,0.40], [0.0,0.02], [1.15,1.50], [1.10,1.40], 0.25, 6],
-  ["tall", "高木", [0.0,0.08], [175,205], [15,21], [0.32,0.50], [0.64,0.70], [0.15,0.30], [0.0,0.02], [0.65,0.90], [0.65,0.90], 0.05, 6],
-  ["cascade", "懸崖", [0.75,1.05], [110,145], [20,28], [0.45,0.70], [0.70,0.78], [0.35,0.60], [0.10,0.20], [0.85,1.10], [0.90,1.15], 0.10, 6],
-  ["broom", "箒立ち", [0.0,0.06], [70,100], [18,26], [0.70,1.00], [0.68,0.76], [0.10,0.25], [0.0,0.01], [0.80,1.00], [1.00,1.30], 0.45, 5]
+  ["upright", "直幹", [0.02,0.14], [150,190], [22,30], [0.55,0.80], [0.70,0.78], [0.25,0.45], [0.0,0.03], [0.90,1.15], [0.90,1.10], 0.10, 6, 0.005, ["ellipse","round","star"]],
+  ["windswept", "吹き流し", [0.35,0.60], [120,160], [20,28], [0.50,0.75], [0.68,0.76], [0.40,0.70], [0.08,0.16], [0.80,1.05], [0.80,1.05], 0.12, 6, 0.02, ["ellipse","willow"]],
+  ["round", "丸樹冠", [0.0,0.10], [80,115], [24,34], [0.95,1.30], [0.72,0.82], [0.20,0.40], [0.0,0.02], [1.15,1.50], [1.10,1.40], 0.25, 6, 0.01, ["round","ellipse"]],
+  ["tall", "高木", [0.0,0.08], [175,205], [15,21], [0.32,0.50], [0.64,0.70], [0.15,0.30], [0.0,0.02], [0.65,0.90], [0.65,0.90], 0.05, 6, 0.0, ["needle","ellipse"]],
+  ["cascade", "懸崖", [0.75,1.05], [110,145], [20,28], [0.45,0.70], [0.70,0.78], [0.35,0.60], [0.10,0.20], [0.85,1.10], [0.90,1.15], 0.10, 6, 0.05, ["ellipse","pad"]],
+  ["broom", "箒立ち", [0.0,0.06], [70,100], [18,26], [0.70,1.00], [0.68,0.76], [0.10,0.25], [0.0,0.01], [0.80,1.00], [1.00,1.30], 0.45, 5, 0.005, ["round","star"]],
+  ["pine", "松", [0.08,0.28], [110,150], [24,34], [1.05,1.40], [0.54,0.64], [0.30,0.55], [0.02,0.06], [1.00,1.30], [1.20,1.60], 0.30, 5, 0.0, ["pad","needle"]],
+  ["weeping", "枝垂れ", [0.0,0.12], [130,170], [18,26], [0.80,1.10], [0.78,0.86], [0.15,0.30], [0.0,0.02], [1.00,1.30], [1.10,1.40], 0.20, 6, 0.09, ["willow"]],
+  ["twin", "双幹", [0.0,0.10], [130,170], [20,28], [0.55,0.85], [0.68,0.76], [0.25,0.45], [0.0,0.02], [0.85,1.10], [0.90,1.15], 0.12, 6, 0.01, ["ellipse","round","star"]],
+  ["literati", "文人", [0.05,0.20], [205,245], [10,15], [0.25,0.42], [0.60,0.68], [0.60,1.00], [0.01,0.04], [0.60,0.85], [0.50,0.75], 0.05, 5, 0.0, ["needle","ellipse"]]
 ];
+var LEAF_SHAPE_LABELS = { ellipse: "楕円葉", round: "丸葉", needle: "針葉",
+                          willow: "柳葉", star: "星葉", pad: "平葉" };
 function grow(seed, season) {
   seed = (seed || "").trim() || "hello-world";
   var palette = SEASONS[season];
@@ -365,6 +371,8 @@ function grow(seed, season) {
   var leafScale = pick(style[9]);
   var density = pick(style[10]);
   var threeChance = style[11], depth = style[12];
+  var droop = style[13], leafShapes = style[14];
+  var leafShape = leafShapes[Math.floor(rand.random() * leafShapes.length)];
   var potHalfWidth = 100 + rand.random() * 70;
   var potHeight = 50 + rand.random() * 40;
   var offsetU = rand.random();
@@ -378,11 +386,14 @@ function grow(seed, season) {
   function addLeaves(x, y, count) {
     for (var i = 0; i < count; i++) {
       if (leafRand.random() > palette.leafChance) continue;
+      var rotation = leafRand.random() * 180;
+      if (leafShape === "willow") rotation = 55 + rotation / 180 * 70;
+      else if (leafShape === "pad") rotation = (rotation - 90) * 0.25;
       leaves.push({
         x: x + (leafRand.random() - 0.5) * 42 * leafScale,
         y: y + (leafRand.random() - 0.5) * 34 * leafScale,
         r: (5 + leafRand.random() * 11) * leafScale,
-        rotation: leafRand.random() * 180,
+        rotation: rotation,
         color: leafRand.choice(palette.leaves)
       });
     }
@@ -391,7 +402,7 @@ function grow(seed, season) {
     var bend = (rand.random() - 0.5) * bendMag;
     var steps = 4, cx = x, cy = y, a = angle;
     for (var i = 0; i < steps; i++) {
-      a += bend / steps + (rand.random() - 0.5) * 0.08;
+      a += bend / steps + (rand.random() - 0.5) * 0.08 + (a + Math.PI / 2) * droop;
       var nx = cx + Math.cos(a) * (length / steps);
       var ny = cy + Math.sin(a) * (length / steps);
       segments.push({ x1: cx, y1: cy, x2: nx, y2: ny, width: width * (1 - i / (steps * 1.6)), depth: depth });
@@ -413,7 +424,14 @@ function grow(seed, season) {
     }
     if (depth <= 3 && rand.random() < 0.7) addLeaves(cx, cy, 1);
   }
-  branch(baseX, baseY, -Math.PI / 2 + lean, trunkLength, trunkWidth, depth);
+  if (style[0] === "twin") {
+    branch(baseX - 18, baseY, -Math.PI / 2 + lean - 0.16,
+           trunkLength * 0.88, trunkWidth * 0.78, depth);
+    branch(baseX + 18, baseY, -Math.PI / 2 + lean + 0.20,
+           trunkLength * 0.66, trunkWidth * 0.58, depth);
+  } else {
+    branch(baseX, baseY, -Math.PI / 2 + lean, trunkLength, trunkWidth, depth);
+  }
 
   var minX = Infinity, maxX = -Infinity, minY = Infinity;
   segments.forEach(function (s) {
@@ -440,6 +458,7 @@ function grow(seed, season) {
     });
   }
   return { seed: seed, season: season, style: style[0], styleLabel: style[1],
+           leafShape: leafShape, leafShapeLabel: LEAF_SHAPE_LABELS[leafShape],
            potHalfWidth: potHalfWidth, potHeight: potHeight,
            segments: segments, leaves: leaves };
 }
@@ -476,12 +495,37 @@ function svgString(tree, forExport) {
       '" stroke-linecap="round"/>');
   });
   tree.leaves.forEach(function (leaf, i) {
-    parts.push('<ellipse class="leaf" data-i="' + i + '" data-x="' + leaf.x.toFixed(1) +
-      '" data-y="' + leaf.y.toFixed(1) + '" data-rot="' + leaf.rotation.toFixed(0) +
-      '" cx="' + leaf.x.toFixed(1) + '" cy="' + leaf.y.toFixed(1) +
-      '" rx="' + leaf.r.toFixed(1) + '" ry="' + (leaf.r * 0.62).toFixed(1) +
-      '" fill="' + leaf.color + '" opacity="0.92" transform="rotate(' +
-      leaf.rotation.toFixed(0) + ' ' + leaf.x.toFixed(1) + ' ' + leaf.y.toFixed(1) + ')"/>');
+    var attrs = 'class="leaf" data-i="' + i + '" data-x="' + leaf.x.toFixed(1) +
+      '" data-y="' + leaf.y.toFixed(1) + '" data-rot="' + leaf.rotation.toFixed(0) + '" ';
+    var x = leaf.x, y = leaf.y, r = leaf.r, rot = leaf.rotation;
+    if (tree.leafShape === "round") {
+      parts.push('<circle ' + attrs + 'cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
+        '" r="' + (r * 0.82).toFixed(1) + '" fill="' + leaf.color + '" opacity="0.92"/>');
+    } else if (tree.leafShape === "needle") {
+      var lines = [-0.5, 0, 0.5].map(function (da) {
+        var a = rot * Math.PI / 180 + da;
+        return 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' L' +
+          (x + Math.cos(a) * r * 2.1).toFixed(1) + ' ' + (y + Math.sin(a) * r * 2.1).toFixed(1);
+      }).join(" ");
+      parts.push('<path ' + attrs + 'd="' + lines + '" stroke="' + leaf.color +
+        '" stroke-width="2.4" stroke-linecap="round" opacity="0.92" fill="none"/>');
+    } else if (tree.leafShape === "star") {
+      var pts = [];
+      for (var k = 0; k < 10; k++) {
+        var a2 = rot * Math.PI / 180 + k * Math.PI / 5;
+        var rad = k % 2 === 0 ? r * 1.15 : r * 0.5;
+        pts.push((x + Math.cos(a2) * rad).toFixed(1) + "," + (y + Math.sin(a2) * rad).toFixed(1));
+      }
+      parts.push('<polygon ' + attrs + 'points="' + pts.join(" ") +
+        '" fill="' + leaf.color + '" opacity="0.92"/>');
+    } else {
+      var rx = tree.leafShape === "willow" ? r * 1.9 : tree.leafShape === "pad" ? r * 1.75 : r;
+      var ry = tree.leafShape === "willow" ? r * 0.26 : tree.leafShape === "pad" ? r * 0.40 : r * 0.62;
+      parts.push('<ellipse ' + attrs + 'cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
+        '" rx="' + rx.toFixed(1) + '" ry="' + ry.toFixed(1) +
+        '" fill="' + leaf.color + '" opacity="0.92" transform="rotate(' +
+        rot.toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>');
+    }
   });
   if (forExport) {
     parts.push('<text x="36" y="' + (H - 32) + '" font-family="monospace" font-size="20" fill="#718078">' +
@@ -510,7 +554,7 @@ function render(animate) {
   document.getElementById("meta-seed").textContent = "🌱 " + tree.seed;
   document.getElementById("meta-season").textContent = SEASONS[season].label + "（" + season + "）";
   document.getElementById("meta-stats").textContent =
-    tree.styleLabel + "（" + tree.style + "）· " +
+    tree.styleLabel + "（" + tree.style + "）· " + tree.leafShapeLabel + " · " +
     tree.segments.length + " 本の枝 · " + tree.leaves.length + " 枚の葉";
   document.getElementById("cli").textContent =
     "python3 bonsai.py " + shellQuote(tree.seed) + " --season " + season;

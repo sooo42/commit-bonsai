@@ -95,6 +95,8 @@ class Tree:
     season: str
     style: str
     style_label: str
+    leaf_shape: str
+    leaf_shape_label: str
     pot_half_width: float
     pot_height: float
     segments: tuple[Segment, ...]
@@ -104,21 +106,49 @@ class Tree:
 # Tree archetypes. The word picks one, so different words differ at a
 # glance (lean, height, canopy width, leaf size), not just in detail.
 # Ranges: lean, trunk length/width, branch spread, length decay, bend,
-# sideways drift, leaf scale, leaf density, 3-way split chance, depth.
+# sideways drift, leaf scale, leaf density, 3-way split chance, depth,
+# droop (how much branches arc downward), possible leaf shapes.
 STYLES = [
     ("upright", "直幹", (0.02, 0.14), (150, 190), (22, 30), (0.55, 0.80),
-     (0.70, 0.78), (0.25, 0.45), (0.0, 0.03), (0.90, 1.15), (0.90, 1.10), 0.10, 6),
+     (0.70, 0.78), (0.25, 0.45), (0.0, 0.03), (0.90, 1.15), (0.90, 1.10), 0.10, 6,
+     0.005, ("ellipse", "round", "star")),
     ("windswept", "吹き流し", (0.35, 0.60), (120, 160), (20, 28), (0.50, 0.75),
-     (0.68, 0.76), (0.40, 0.70), (0.08, 0.16), (0.80, 1.05), (0.80, 1.05), 0.12, 6),
+     (0.68, 0.76), (0.40, 0.70), (0.08, 0.16), (0.80, 1.05), (0.80, 1.05), 0.12, 6,
+     0.02, ("ellipse", "willow")),
     ("round", "丸樹冠", (0.0, 0.10), (80, 115), (24, 34), (0.95, 1.30),
-     (0.72, 0.82), (0.20, 0.40), (0.0, 0.02), (1.15, 1.50), (1.10, 1.40), 0.25, 6),
+     (0.72, 0.82), (0.20, 0.40), (0.0, 0.02), (1.15, 1.50), (1.10, 1.40), 0.25, 6,
+     0.01, ("round", "ellipse")),
     ("tall", "高木", (0.0, 0.08), (175, 205), (15, 21), (0.32, 0.50),
-     (0.64, 0.70), (0.15, 0.30), (0.0, 0.02), (0.65, 0.90), (0.65, 0.90), 0.05, 6),
+     (0.64, 0.70), (0.15, 0.30), (0.0, 0.02), (0.65, 0.90), (0.65, 0.90), 0.05, 6,
+     0.0, ("needle", "ellipse")),
     ("cascade", "懸崖", (0.75, 1.05), (110, 145), (20, 28), (0.45, 0.70),
-     (0.70, 0.78), (0.35, 0.60), (0.10, 0.20), (0.85, 1.10), (0.90, 1.15), 0.10, 6),
+     (0.70, 0.78), (0.35, 0.60), (0.10, 0.20), (0.85, 1.10), (0.90, 1.15), 0.10, 6,
+     0.05, ("ellipse", "pad")),
     ("broom", "箒立ち", (0.0, 0.06), (70, 100), (18, 26), (0.70, 1.00),
-     (0.68, 0.76), (0.10, 0.25), (0.0, 0.01), (0.80, 1.00), (1.00, 1.30), 0.45, 5),
+     (0.68, 0.76), (0.10, 0.25), (0.0, 0.01), (0.80, 1.00), (1.00, 1.30), 0.45, 5,
+     0.005, ("round", "star")),
+    ("pine", "松", (0.08, 0.28), (110, 150), (24, 34), (1.05, 1.40),
+     (0.54, 0.64), (0.30, 0.55), (0.02, 0.06), (1.00, 1.30), (1.20, 1.60), 0.30, 5,
+     0.0, ("pad", "needle")),
+    ("weeping", "枝垂れ", (0.0, 0.12), (130, 170), (18, 26), (0.80, 1.10),
+     (0.78, 0.86), (0.15, 0.30), (0.0, 0.02), (1.00, 1.30), (1.10, 1.40), 0.20, 6,
+     0.09, ("willow",)),
+    ("twin", "双幹", (0.0, 0.10), (130, 170), (20, 28), (0.55, 0.85),
+     (0.68, 0.76), (0.25, 0.45), (0.0, 0.02), (0.85, 1.10), (0.90, 1.15), 0.12, 6,
+     0.01, ("ellipse", "round", "star")),
+    ("literati", "文人", (0.05, 0.20), (205, 245), (10, 15), (0.25, 0.42),
+     (0.60, 0.68), (0.60, 1.00), (0.01, 0.04), (0.60, 0.85), (0.50, 0.75), 0.05, 5,
+     0.0, ("needle", "ellipse")),
 ]
+
+LEAF_SHAPES = {
+    "ellipse": ("楕円葉", "*"),
+    "round": ("丸葉", "o"),
+    "needle": ("針葉", "#"),
+    "willow": ("柳葉", "|"),
+    "star": ("星葉", "+"),
+    "pad": ("平葉", "="),
+}
 
 
 def _rng(text: str) -> random.Random:
@@ -141,7 +171,8 @@ def grow(seed: str, season: str = "spring") -> Tree:
 
     style = STYLES[int(rand.random() * len(STYLES))]
     (style_name, style_label, lean_r, length_r, width_r, spread_r, decay_r,
-     bend_r, drift_r, leaf_scale_r, density_r, three_chance, depth) = style
+     bend_r, drift_r, leaf_scale_r, density_r, three_chance, depth,
+     droop, leaf_shapes) = style
     direction = -1 if rand.random() < 0.5 else 1
 
     def pick(rng_range: tuple[float, float]) -> float:
@@ -156,6 +187,7 @@ def grow(seed: str, season: str = "spring") -> Tree:
     drift = pick(drift_r) * direction
     leaf_scale = pick(leaf_scale_r)
     density = pick(density_r)
+    leaf_shape = leaf_shapes[int(rand.random() * len(leaf_shapes))]
     pot_half_width = 100 + rand.random() * 70
     pot_height = 50 + rand.random() * 40
     offset_u = rand.random()
@@ -174,12 +206,17 @@ def grow(seed: str, season: str = "spring") -> Tree:
         for _ in range(count):
             if leaf_rand.random() > palette["leaf_chance"]:
                 continue
+            rotation = leaf_rand.random() * 180
+            if leaf_shape == "willow":
+                rotation = 55 + rotation / 180 * 70   # hang downward
+            elif leaf_shape == "pad":
+                rotation = (rotation - 90) * 0.25     # stay near-horizontal
             leaves.append(
                 Leaf(
                     x=x + (leaf_rand.random() - 0.5) * 42 * leaf_scale,
                     y=y + (leaf_rand.random() - 0.5) * 34 * leaf_scale,
                     r=(5 + leaf_rand.random() * 11) * leaf_scale,
-                    rotation=leaf_rand.random() * 180,
+                    rotation=rotation,
                     color=leaf_rand.choice(palette["leaves"]),
                 )
             )
@@ -189,7 +226,9 @@ def grow(seed: str, season: str = "spring") -> Tree:
         steps = 4
         cx, cy, a = x, y, angle
         for i in range(steps):
-            a += bend / steps + (rand.random() - 0.5) * 0.08
+            # droop amplifies the deviation from vertical, so branches
+            # arc outward and downward (weeping / cascade styles)
+            a += bend / steps + (rand.random() - 0.5) * 0.08 + (a + math.pi / 2) * droop
             nx = cx + math.cos(a) * (length / steps)
             ny = cy + math.sin(a) * (length / steps)
             segments.append(Segment(cx, cy, nx, ny, width * (1 - i / (steps * 1.6)), depth))
@@ -216,7 +255,13 @@ def grow(seed: str, season: str = "spring") -> Tree:
         if depth <= 3 and rand.random() < 0.7:
             add_leaves(cx, cy, 1)
 
-    branch(base_x, base_y, -math.pi / 2 + lean, trunk_length, trunk_width, depth)
+    if style_name == "twin":
+        branch(base_x - 18, base_y, -math.pi / 2 + lean - 0.16,
+               trunk_length * 0.88, trunk_width * 0.78, depth)
+        branch(base_x + 18, base_y, -math.pi / 2 + lean + 0.20,
+               trunk_length * 0.66, trunk_width * 0.58, depth)
+    else:
+        branch(base_x, base_y, -math.pi / 2 + lean, trunk_length, trunk_width, depth)
 
     # Keep the whole canopy in frame without changing its shape.
     xs = [s.x1 for s in segments] + [s.x2 for s in segments] + [leaf.x for leaf in leaves]
@@ -242,8 +287,38 @@ def grow(seed: str, season: str = "spring") -> Tree:
         ]
 
     return Tree(seed=seed, season=season, style=style_name, style_label=style_label,
+                leaf_shape=leaf_shape, leaf_shape_label=LEAF_SHAPES[leaf_shape][0],
                 pot_half_width=pot_half_width, pot_height=pot_height,
                 segments=tuple(segments), leaves=tuple(leaves))
+
+
+def _leaf_svg(shape: str, leaf: Leaf) -> str:
+    """One leaf as SVG, in the tree's leaf shape."""
+    x, y, r, rot = leaf.x, leaf.y, leaf.r, leaf.rotation
+    transform = f'transform="rotate({rot:.0f} {x:.1f} {y:.1f})"'
+    if shape == "round":
+        return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 0.82:.1f}" '
+                f'fill="{leaf.color}" opacity="0.92"/>')
+    if shape == "needle":
+        # a fan of three needles
+        lines = []
+        for da in (-0.5, 0.0, 0.5):
+            a = math.radians(rot) + da
+            lines.append(f'M{x:.1f} {y:.1f} L{x + math.cos(a) * r * 2.1:.1f} '
+                         f'{y + math.sin(a) * r * 2.1:.1f}')
+        return (f'<path d="{" ".join(lines)}" stroke="{leaf.color}" stroke-width="2.4" '
+                f'stroke-linecap="round" opacity="0.92" fill="none"/>')
+    if shape == "star":
+        points = []
+        for i in range(10):
+            a = math.radians(rot) + i * math.pi / 5
+            rad = r * 1.15 if i % 2 == 0 else r * 0.5
+            points.append(f"{x + math.cos(a) * rad:.1f},{y + math.sin(a) * rad:.1f}")
+        return (f'<polygon points="{" ".join(points)}" fill="{leaf.color}" opacity="0.92"/>')
+    rx, ry = {"willow": (r * 1.9, r * 0.26), "pad": (r * 1.75, r * 0.40)}.get(
+        shape, (r, r * 0.62))
+    return (f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" '
+            f'fill="{leaf.color}" opacity="0.92" {transform}/>')
 
 
 def to_svg(tree: Tree) -> str:
@@ -277,11 +352,11 @@ def to_svg(tree: Tree) -> str:
             f'stroke="{color}" stroke-width="{max(1.0, s.width):.1f}" stroke-linecap="round"/>'
         )
     for leaf in tree.leaves:
-        parts.append(
-            f'<ellipse cx="{leaf.x:.1f}" cy="{leaf.y:.1f}" rx="{leaf.r:.1f}" ry="{leaf.r * 0.62:.1f}" '
-            f'fill="{leaf.color}" opacity="0.92" '
-            f'transform="rotate({leaf.rotation:.0f} {leaf.x:.1f} {leaf.y:.1f})"/>'
-        )
+        parts.append(_leaf_svg(tree.leaf_shape, leaf))
+    parts.append(
+        f'<text x="36" y="{HEIGHT - 62}" font-family="monospace" font-size="20" fill="#718078">'
+        f'{tree.style_label} · {tree.leaf_shape_label}</text>'
+    )
     parts.append(
         f'<text x="36" y="{HEIGHT - 32}" font-family="monospace" font-size="20" fill="#718078">'
         f'commit-bonsai · {tree.seed} · {tree.season}</text>'
@@ -308,7 +383,7 @@ def to_ascii(tree: Tree, cols: int = 79, rows: int = 30, color: bool = True, fra
     # Leaves first, branches on top so the structure stays readable.
     if fraction >= 1.0:
         for leaf in tree.leaves:
-            plot(leaf.x, leaf.y, p["glyph"], "leaf")
+            plot(leaf.x, leaf.y, LEAF_SHAPES[tree.leaf_shape][1], "leaf")
     for s in visible:
         if s.width < 2.2:
             continue  # the finest twigs would just fill the canopy solid
@@ -384,7 +459,7 @@ def main(argv: list[str] | None = None) -> int:
         print(to_ascii(tree, cols=args.width, color=use_color))
 
     print(f"\n🌱 {tree.seed} · {tree.season} · {tree.style_label} ({tree.style}) · "
-          f"{len(tree.segments)} branches · {len(tree.leaves)} leaves")
+          f"{tree.leaf_shape_label} · {len(tree.segments)} branches · {len(tree.leaves)} leaves")
 
     if args.svg:
         path = Path(args.svg)
