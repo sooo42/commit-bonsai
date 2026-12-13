@@ -120,6 +120,7 @@ class Tree:
     scene: str
     stones: tuple[tuple[float, float, float], ...]
     moss: tuple[tuple[float, float, float], ...]
+    bases: tuple[tuple[float, float, float], ...]  # trunk bases (x, y, width) for roots
     segments: tuple[Segment, ...]
     leaves: tuple[Leaf, ...]
 
@@ -277,11 +278,14 @@ def grow(seed: str, season: str = "spring") -> Tree:
             add_leaves(cx, cy, 1)
 
     if style_name == "twin":
+        bases = ((base_x - 18, base_y, trunk_width * 0.78),
+                 (base_x + 18, base_y, trunk_width * 0.58))
         branch(base_x - 18, base_y, -math.pi / 2 + lean - 0.16,
                trunk_length * 0.88, trunk_width * 0.78, depth)
         branch(base_x + 18, base_y, -math.pi / 2 + lean + 0.20,
                trunk_length * 0.66, trunk_width * 0.58, depth)
     else:
+        bases = ((base_x, base_y, trunk_width),)
         branch(base_x, base_y, -math.pi / 2 + lean, trunk_length, trunk_width, depth)
 
     # Keep the whole canopy in frame without changing its shape.
@@ -329,7 +333,7 @@ def grow(seed: str, season: str = "spring") -> Tree:
                 pot_half_width=pot_half_width, pot_height=pot_height,
                 pot_label=pot_label, pot_color=pot_color, pot_dark=pot_dark,
                 pot_pattern=pot_pattern, scene=scene, stones=stones, moss=moss,
-                segments=tuple(segments), leaves=tuple(leaves))
+                bases=bases, segments=tuple(segments), leaves=tuple(leaves))
 
 
 def _leaf_svg(shape: str, leaf: Leaf) -> str:
@@ -473,12 +477,41 @@ def to_svg(tree: Tree, night: bool = False) -> str:
     for x, y, r in tree.stones:
         parts.append(f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="{r:.0f}" ry="{r * 0.55:.0f}" '
                      f'fill="#8d9299"/>')
+    # Nebari: surface roots fanning out from the trunk base.
+    for bx, by, bw in tree.bases:
+        parts.append(f'<ellipse cx="{bx:.0f}" cy="{by - 4:.0f}" rx="{bw * 0.98:.0f}" '
+                     f'ry="{bw * 0.40:.0f}" fill="#4a3428"/>')
+        for f in (-3.1, -2.0, -1.05, 1.05, 2.0, 3.1):
+            tip_x = bx + f * bw * 0.92
+            tip_y = by - 3 + abs(f) * 1.6
+            sign = 1 if f > 0 else -1
+            parts.append(
+                f'<polygon points="{bx - sign * 2:.0f},{by - bw * 0.52:.0f} '
+                f'{tip_x:.0f},{tip_y:.0f} {bx + sign * bw * 0.20:.0f},{by + 2:.0f}" '
+                f'fill="#5d4232"/>')
+            parts.append(
+                f'<line x1="{bx:.0f}" y1="{by - bw * 0.34:.0f}" x2="{tip_x:.0f}" '
+                f'y2="{tip_y - 1:.0f}" stroke="#7a5a44" stroke-width="2" '
+                f'stroke-linecap="round" opacity="0.7"/>')
     for s in tree.segments:
         color = "#4a3428" if s.depth > 5 else "#5d4232"
         parts.append(
             f'<line x1="{s.x1:.1f}" y1="{s.y1:.1f}" x2="{s.x2:.1f}" y2="{s.y2:.1f}" '
             f'stroke="{color}" stroke-width="{max(1.0, s.width):.1f}" stroke-linecap="round"/>'
         )
+        if s.width > 5:
+            # Bark texture: a lit ridge and a shadow groove along the trunk.
+            dx, dy = s.x2 - s.x1, s.y2 - s.y1
+            length = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / length, dx / length
+            for offset, shade, opacity in ((0.24, "#8a6a50", 0.65), (-0.26, "#33241a", 0.55)):
+                ox, oy = nx * s.width * offset, ny * s.width * offset
+                parts.append(
+                    f'<line x1="{s.x1 + ox:.1f}" y1="{s.y1 + oy:.1f}" '
+                    f'x2="{s.x2 + ox:.1f}" y2="{s.y2 + oy:.1f}" stroke="{shade}" '
+                    f'stroke-width="{max(1.0, s.width * 0.26):.1f}" '
+                    f'stroke-linecap="round" opacity="{opacity}"/>'
+                )
     for leaf in tree.leaves:
         parts.append(_leaf_svg(tree.leaf_shape, leaf))
     parts.append(

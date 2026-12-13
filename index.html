@@ -483,12 +483,16 @@ function grow(seed, season) {
     }
     if (depth <= 3 && rand.random() < 0.7) addLeaves(cx, cy, 1);
   }
+  var bases;
   if (style[0] === "twin") {
+    bases = [[baseX - 18, baseY, trunkWidth * 0.78],
+             [baseX + 18, baseY, trunkWidth * 0.58]];
     branch(baseX - 18, baseY, -Math.PI / 2 + lean - 0.16,
            trunkLength * 0.88, trunkWidth * 0.78, depth);
     branch(baseX + 18, baseY, -Math.PI / 2 + lean + 0.20,
            trunkLength * 0.66, trunkWidth * 0.58, depth);
   } else {
+    bases = [[baseX, baseY, trunkWidth]];
     branch(baseX, baseY, -Math.PI / 2 + lean, trunkLength, trunkWidth, depth);
   }
 
@@ -538,7 +542,7 @@ function grow(seed, season) {
            potHalfWidth: potHalfWidth, potHeight: potHeight,
            potLabel: pot[0], potColor: pot[1], potDark: pot[2],
            potPattern: potPattern, scene: scene, stones: stones, moss: moss,
-           segments: segments, leaves: leaves };
+           bases: bases, segments: segments, leaves: leaves };
 }
 
 /* ---- SVG rendering (mirrors bonsai.py to_svg()) ---- */
@@ -639,6 +643,24 @@ function svgString(tree, forExport, night) {
     parts.push('<ellipse cx="' + s[0].toFixed(0) + '" cy="' + s[1].toFixed(0) + '" rx="' +
       s[2].toFixed(0) + '" ry="' + (s[2] * 0.55).toFixed(0) + '" fill="#8d9299"/>');
   });
+  (tree.bases || []).forEach(function (base) {
+    var bx = base[0], by = base[1], bw = base[2];
+    parts.push('<ellipse cx="' + bx.toFixed(0) + '" cy="' + (by - 4).toFixed(0) +
+      '" rx="' + (bw * 0.98).toFixed(0) + '" ry="' + (bw * 0.40).toFixed(0) +
+      '" fill="#4a3428"/>');
+    [-3.1, -2.0, -1.05, 1.05, 2.0, 3.1].forEach(function (f) {
+      var tipX = bx + f * bw * 0.92;
+      var tipY = by - 3 + Math.abs(f) * 1.6;
+      var sign = f > 0 ? 1 : -1;
+      parts.push('<polygon points="' + (bx - sign * 2).toFixed(0) + ',' +
+        (by - bw * 0.52).toFixed(0) + ' ' + tipX.toFixed(0) + ',' + tipY.toFixed(0) +
+        ' ' + (bx + sign * bw * 0.20).toFixed(0) + ',' + (by + 2).toFixed(0) +
+        '" fill="#5d4232"/>');
+      parts.push('<line x1="' + bx.toFixed(0) + '" y1="' + (by - bw * 0.34).toFixed(0) +
+        '" x2="' + tipX.toFixed(0) + '" y2="' + (tipY - 1).toFixed(0) +
+        '" stroke="#7a5a44" stroke-width="2" stroke-linecap="round" opacity="0.7"/>');
+    });
+  });
   tree.segments.forEach(function (s, i) {
     var color = s.depth > 5 ? "#4a3428" : "#5d4232";
     var len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
@@ -647,6 +669,18 @@ function svgString(tree, forExport, night) {
       '" x2="' + s.x2.toFixed(1) + '" y2="' + s.y2.toFixed(1) +
       '" stroke="' + color + '" stroke-width="' + Math.max(1, s.width).toFixed(1) +
       '" stroke-linecap="round"/>');
+    if (s.width > 5) {
+      var nx = -(s.y2 - s.y1) / (len || 1), ny = (s.x2 - s.x1) / (len || 1);
+      [[0.24, "#8a6a50", 0.65], [-0.26, "#33241a", 0.55]].forEach(function (ridge) {
+        var ox = nx * s.width * ridge[0], oy = ny * s.width * ridge[0];
+        parts.push('<line class="seg" data-i="' + i + '" data-len="' + len.toFixed(2) +
+          '" x1="' + (s.x1 + ox).toFixed(1) + '" y1="' + (s.y1 + oy).toFixed(1) +
+          '" x2="' + (s.x2 + ox).toFixed(1) + '" y2="' + (s.y2 + oy).toFixed(1) +
+          '" stroke="' + ridge[1] + '" stroke-width="' +
+          Math.max(1, s.width * 0.26).toFixed(1) +
+          '" stroke-linecap="round" opacity="' + ridge[2] + '"/>');
+      });
+    }
   });
   tree.leaves.forEach(function (leaf, i) {
     var attrs = 'class="leaf" data-i="' + i + '" data-x="' + leaf.x.toFixed(1) +
